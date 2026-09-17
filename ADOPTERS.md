@@ -12,7 +12,7 @@ Listing is **self-service and free**. Add your entry via pull request. No approv
 
 Add a row to the table below and open a pull request. The only requirement is that you are genuinely using AREG in some capacity (production, staging, tools, or active evaluation).
 
-**Conformance levels** (see [SPECIFICATION.md](SPECIFICATION.md) §J):
+**Conformance levels** (see [SPECIFICATION.md](SPECIFICATION.md) §I):
 - `Discover` — GET endpoints; entry schema validation
 - `Publish` — Discover + POST/PATCH/DELETE; auth enforced
 - `Signed` — Publish + signature verification on POST

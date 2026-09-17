@@ -18,7 +18,7 @@ The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**, **
 | **Registry ID** | The `registry_id` UUID assigned by a registry to one specific `(agent_id, agent_version)` entry. |
 | **Yanked** | An entry that has been retracted — it remains in the registry but MUST NOT be used for new deployments. |
 | **Canonical JSON** | The deterministic byte representation produced by RFC 8785 (JCS) applied to a JSON value. |
-| **Conformance level** | One of the cumulative levels in §J that a registry implementation claims. |
+| **Conformance level** | One of the cumulative levels in §I that a registry implementation claims. |
 
 This document is normative. Examples and tables marked *informative* are not.
 
