@@ -11,14 +11,17 @@ authors:
 license: CC-BY-4.0
 repository-code: https://github.com/Observalytics-SL/areg
 url: https://schemacommons.org/SC-013
-doi: "10.5281/zenodo.20845321"
+doi: "10.5281/zenodo.25232359"
 identifiers:
   - type: other
     value: "SC-013"
     description: "Schema Commons standard identifier."
   - type: doi
-    value: "10.5281/zenodo.20845321"
-    description: "Zenodo concept DOI for all versions; resolves to the latest."
+    value: "10.5281/zenodo.25232359"
+    description: "Zenodo concept DOI for all versions from 0.2.0 on; resolves to the latest."
+  - type: doi
+    value: "10.5281/zenodo.25232360"
+    description: "Zenodo archive of version 0.2.0."
   - type: doi
     value: "10.5281/zenodo.20845322"
     description: "Zenodo archive of version 0.1.0."
