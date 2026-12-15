@@ -514,7 +514,7 @@ The REST API uses the media type `application/areg+json`. Registration in the st
 | Additional information | Magic number: none; file extension: `.areg.json`; Macintosh file type code: none |
 | Intended usage | COMMON |
 | Restrictions on usage | None |
-| Author | Bob van Bussel, bob@observalytics.com |
+| Author | Bob van Bussel, info@observalytics.com |
 | Change controller | Schema Commons (schemacommons.org) |
 
 ---
@@ -541,7 +541,7 @@ Both describe and locate **MCP servers**: the tools an agent may use. AREG locat
 
 | Version | Date | Change |
 |---------|------|--------|
-| 0.2.0 | Unreleased | Documents must be I-JSON. Small-order Ed25519 keys are refused. SC-006 is now called ADEF: `adef_url`, with `aaif_url` as a deprecated alias. `definition_digest`. `signatures[]`, signed over the same bytes as ADEF and with `EdDSA`; the single `signature` is deprecated. `outcome_summaries[]`. Extension keys. Registry description and `GET /v1/registry`. Filters `agent_id`, `definition_digest`, `signed`; a defined list order. One owner per `agent_id`; a yanked version cannot be published again. Limits on requests a registry makes. A reference registry. Every 0.1.0 entry remains valid. |
+| 0.2.0 | 2026-12-15 | Documents must be I-JSON. Small-order Ed25519 keys are refused. SC-006 is now called ADEF: `adef_url`, with `aaif_url` as a deprecated alias. `definition_digest`. `signatures[]`, signed over the same bytes as ADEF and with `EdDSA`; the single `signature` is deprecated. `outcome_summaries[]`. Extension keys. Registry description and `GET /v1/registry`. Filters `agent_id`, `definition_digest`, `signed`; a defined list order. One owner per `agent_id`; a yanked version cannot be published again. Limits on requests a registry makes. A reference registry. Every 0.1.0 entry remains valid. |
 | 0.1.0 | 2026-06-25 | Initial proposed standard. Registry entry schema, REST API, signing model (JWS/JCS/JWK), versioning and yanking semantics, conformance levels, IANA media type. |
 
 Entries stay valid across MINOR versions. A registry's conformance claim names the version it was made for: a claim made for 0.1.0 remains true of 0.1.0, and a registry that claims a level for 0.2.0 also meets what 0.2.0 adds at that level (the registry description, ownership, no second publication of a yanked version, the digest, three more filters).

@@ -1,6 +1,6 @@
 # AREG Changelog
 
-## v0.2.0 — Unreleased
+## v0.2.0 — 2026-12-15
 
 Every 0.1.0 entry is a valid 0.2.0 entry. SC-006, the format of the agent definitions AREG registers, was renamed from AAIF to ADEF (Agent Definition and Exchange Format) in its version 3.5.
 

@@ -1,7 +1,7 @@
 # Agent Registry (AREG): A Vendor-Neutral Standard for Publishing, Discovering, and Verifying AI Agent Definitions
 
 **Bob van Bussel**
-Observalytics SL · bob@observalytics.com
+Observalytics SL · info@observalytics.com
 Schema Commons Working Group
 June 2026
 
@@ -151,7 +151,7 @@ The following is the complete registry entry for the AAIF Invoice Chaser referen
     "name": "Schema Commons",
     "url": "https://schemacommons.org",
     "public_key_url": "https://schemacommons.org/.well-known/jwks.json",
-    "contact": "bob@observalytics.com"
+    "contact": "info@observalytics.com"
   },
   "aaif_url": "https://raw.githubusercontent.com/Observalytics-SL/aaif/main/examples/invoice-chaser.json",
   "signature": null,

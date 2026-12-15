@@ -1,24 +1,27 @@
 cff-version: 1.2.0
 message: "If you use or reference AREG, please cite it as below."
 title: "Agent Registry (AREG) — Schema Commons SC-013"
-version: 0.1.0
-date-released: 2026-06-25
+version: 0.2.0
+date-released: 2026-12-15
 authors:
   - family-names: van Bussel
     given-names: Bob
     affiliation: Observalytics SL
-    email: bob@observalytics.com
+    email: info@observalytics.com
 license: CC-BY-4.0
 repository-code: https://github.com/Observalytics-SL/areg
 url: https://schemacommons.org/SC-013
-doi: "10.5281/zenodo.20845322"
+doi: "10.5281/zenodo.20845321"
 identifiers:
   - type: other
     value: "SC-013"
     description: "Schema Commons standard identifier."
   - type: doi
+    value: "10.5281/zenodo.20845321"
+    description: "Zenodo concept DOI for all versions; resolves to the latest."
+  - type: doi
     value: "10.5281/zenodo.20845322"
-    description: "Zenodo archived release DOI."
+    description: "Zenodo archive of version 0.1.0."
 abstract: >
   The Agent Registry (AREG) is a Schema Commons open standard defining a
   machine-readable registry entry format and REST API for publishing, discovering,

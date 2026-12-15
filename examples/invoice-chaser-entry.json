@@ -9,7 +9,7 @@
   "publisher": {
     "name": "Schema Commons",
     "url": "https://schemacommons.org",
-    "contact": "bob@observalytics.com"
+    "contact": "info@observalytics.com"
   },
   "adef_url": "https://raw.githubusercontent.com/Observalytics-SL/adef/v3.5.0/examples/invoice-chaser.json",
   "definition_digest": "sha256:1f9887a29addbed63bde9438082aa277bda984b4ba56d5eca533d1d3734e8b5b",

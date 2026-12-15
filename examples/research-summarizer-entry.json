@@ -9,7 +9,7 @@
   "publisher": {
     "name": "Schema Commons",
     "url": "https://schemacommons.org",
-    "contact": "bob@observalytics.com"
+    "contact": "info@observalytics.com"
   },
   "adef_url": "https://raw.githubusercontent.com/Observalytics-SL/adef/v3.5.0/examples/research-summarizer.json",
   "definition_digest": "sha256:e68f17f80effe8f0b6e84faee21b5a04fa34e3ce4ecaaf39bebc20cda5bf1b2c",

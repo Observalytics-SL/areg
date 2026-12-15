@@ -1310,7 +1310,7 @@ Internet-Draft                    AREG                     December 2026
       None
 
    Author
-      Bob van Bussel, bob@observalytics.com
+      Bob van Bussel, info@observalytics.com
 
    Change controller
       Schema Commons (schemacommons.org)
@@ -1475,7 +1475,7 @@ Author's Address
 
    Bob van Bussel
    Observalytics SL
-   Email: bob@observalytics.com
+   Email: info@observalytics.com
    URI:   https://schemacommons.org
 
 

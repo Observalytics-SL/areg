@@ -17,7 +17,7 @@
     <author initials="B." surname="van Bussel" fullname="Bob van Bussel">
       <organization>Observalytics SL</organization>
       <address>
-        <email>bob@observalytics.com</email>
+        <email>info@observalytics.com</email>
         <uri>https://schemacommons.org</uri>
       </address>
     </author>
@@ -1442,7 +1442,7 @@ RegistryEntry (root)
         <dt>Restrictions on usage</dt>
         <dd>None</dd>
         <dt>Author</dt>
-        <dd>Bob van Bussel, bob@observalytics.com</dd>
+        <dd>Bob van Bussel, info@observalytics.com</dd>
         <dt>Change controller</dt>
         <dd>Schema Commons (schemacommons.org)</dd>
       </dl>

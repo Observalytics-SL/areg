@@ -1,6 +1,6 @@
 # SC-013 · AREG — Agent Registry
 
-[![Schema Commons Standard](assets/schema-commons-badge.svg)](https://github.com/Observalytics-SL) ![Status: Proposed](https://img.shields.io/badge/status-proposed-lightgrey) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20845322.svg)](https://doi.org/10.5281/zenodo.20845322) [![Cite](https://img.shields.io/badge/cite-CITATION.cff-blue)](CITATION.cff) [![IETF I-D](https://img.shields.io/badge/IETF%20I--D-draft--schemacommons--areg-9cf)](https://datatracker.ietf.org/doc/draft-schemacommons-areg/) [![CI](https://github.com/Observalytics-SL/areg/actions/workflows/validate.yml/badge.svg)](https://github.com/Observalytics-SL/areg/actions/workflows/validate.yml)
+[![Schema Commons Standard](assets/schema-commons-badge.svg)](https://github.com/Observalytics-SL) ![Status: Proposed](https://img.shields.io/badge/status-proposed-lightgrey) [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.20845321.svg)](https://doi.org/10.5281/zenodo.20845321) [![Cite](https://img.shields.io/badge/cite-CITATION.cff-blue)](CITATION.cff) [![IETF I-D](https://img.shields.io/badge/IETF%20I--D-draft--schemacommons--areg-9cf)](https://datatracker.ietf.org/doc/draft-schemacommons-areg/) [![CI](https://github.com/Observalytics-SL/areg/actions/workflows/validate.yml/badge.svg)](https://github.com/Observalytics-SL/areg/actions/workflows/validate.yml)
 
 > **Publish, discover, and resolve portable agents.** [SC-006 ADEF](https://github.com/Observalytics-SL/adef) (called AAIF until version 3.5) defines how to *run* a portable agent. [SC-014 ACPM](https://github.com/Observalytics-SL/acpm) defines what it *offers*. AREG defines where to *find* it, and how to tell that the document you fetched is the one that was published.
 
@@ -50,7 +50,7 @@ Every 0.1.0 entry is still valid.
 
 ## Status
 
-AREG is a **Proposed standard** — v0.2.0 (unreleased; v0.1.0 is the published version). The schemas are defined and validated, the REST API is specified in [SPECIFICATION.md](SPECIFICATION.md), and [tools/areg/](tools/areg/) holds a reference registry that implements it. Before advancing to Draft, at least one public registry must be deployed and tested against this schema.
+AREG is a **Proposed standard** — v0.2.0. The schemas are defined and validated, the REST API is specified in [SPECIFICATION.md](SPECIFICATION.md), and [tools/areg/](tools/areg/) holds a reference registry that implements it. Before advancing to Draft, at least one public registry must be deployed and tested against this schema.
 
 This is an early-stage standard with no external adopters yet. If you implement it, you are a founding adopter — open a PR to [ADOPTERS.md](ADOPTERS.md).
 
