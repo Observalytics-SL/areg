@@ -54,6 +54,8 @@ AREG is a **Proposed standard** — v0.2.0. The schemas are defined and validate
 
 This is an early-stage standard with no external adopters yet. If you implement it, you are a founding adopter — open a PR to [ADOPTERS.md](ADOPTERS.md).
 
+To cite AREG, use [`CITATION.cff`](CITATION.cff) or the Zenodo DOI [10.5281/zenodo.25232359](https://doi.org/10.5281/zenodo.25232359), which covers 0.2.0 and later and resolves to the latest version. Zenodo keeps the earlier version as a separate record: 0.1.0 is [10.5281/zenodo.20845322](https://doi.org/10.5281/zenodo.20845322).
+
 ## Files
 
 | File | Description |

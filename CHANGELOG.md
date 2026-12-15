@@ -1,5 +1,10 @@
 # AREG Changelog
 
+## Unreleased
+
+### Documentation
+- `README.md`: lists the Zenodo DOI of the earlier version, 0.1.0, next to the current one. Zenodo archived this release as a new record, so its page does not link to the earlier version.
+
 ## v0.2.0 — 2026-12-15
 
 Every 0.1.0 entry is a valid 0.2.0 entry. SC-006, the format of the agent definitions AREG registers, was renamed from AAIF to ADEF (Agent Definition and Exchange Format) in its version 3.5.
