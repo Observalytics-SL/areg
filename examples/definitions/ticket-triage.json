@@ -1,0 +1,45 @@
+{
+  "x-sc-schema": "agent.schema.json",
+  "sc_standard": "SC-006",
+  "sc_version": "3.5.0",
+  "agent_id": "d4e5f6a7-0004-4000-8000-000000000004",
+  "status": "active",
+  "tags": [
+    "support",
+    "triage",
+    "helpdesk"
+  ],
+  "agent": {
+    "name": "Ticket Triage",
+    "version": "2.1.0",
+    "description": "Reads a new support ticket, sets its category and priority, and hands it to the right queue.",
+    "goal": "Give every new support ticket a category, a priority and a queue within one minute of arrival.",
+    "instructions": "Read the ticket. Choose one category from the list the helpdesk tool returns. Set the priority from the customer's plan and the wording of the ticket. Never reply to the customer yourself.",
+    "model": {
+      "provider": "anthropic",
+      "preferred": "claude-haiku-5-5",
+      "temperature": 0
+    },
+    "tools": [
+      {
+        "name": "helpdesk",
+        "description": "List categories and queues, and update a ticket.",
+        "protocol": "mcp",
+        "endpoint": "https://helpdesk.acme.example/mcp"
+      }
+    ],
+    "required_capabilities": [
+      "tool.mcp",
+      "compliance.audit_log"
+    ]
+  },
+  "provenance": {
+    "authored_by": "Acme Agents",
+    "created_at": "2026-11-02T09:00:00Z",
+    "updated_at": "2026-12-01T09:00:00Z",
+    "license": "Apache-2.0",
+    "signatures": [
+      "eyJhbGciOiJFZERTQSIsImtpZCI6Imh0dHBzOi8vYWdlbnRzLmFjbWUuZXhhbXBsZS9rZXlzLzIwMjYtMTIifQ..ofKDGgbogFjU4nREyopyB4wXQgIlQrLMXmtX1L7Xg-6opGbJlma3BtB-kzihnsXFPXHNwPKTHgWlltutEEbiAw"
+    ]
+  }
+}

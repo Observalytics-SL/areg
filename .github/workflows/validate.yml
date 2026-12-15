@@ -14,6 +14,10 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dependencies
-        run: pip install jsonschema
-      - name: Validate examples against schema
+        run: pip install jsonschema cryptography
+      - name: Validate examples against the schemas
         run: python tools/validate.py
+      - name: Entries, digest and signatures
+        run: python tools/test_entries.py
+      - name: Reference registry
+        run: python tools/test_registry.py

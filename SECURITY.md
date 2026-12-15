@@ -1,31 +1,40 @@
-# Security Policy — ACPM (SC-014)
+# Security Policy — AREG (SC-013)
 
-ACPM is a data-format standard for describing capability, trust, cost, and SLA claims about AI agents, platforms, tools, and models. It carries no executable content itself, but the claims it carries are used by other systems (orchestrators, registries, marketplaces) to make trust and dispatch decisions. Security is therefore in scope for the **specification's claim model**, even though there is no reference tooling yet to attack directly.
+AREG is a standard for a registry of AI agent definitions: an entry format, a REST API, and a model for pinning and signing the document an entry points at. An entry carries no executable content, but consumers use entries to decide which agent definition to fetch and run. Security is therefore in scope for the **specification** and for the **reference tooling** in `tools/areg/`.
 
 ## Reporting a vulnerability
 
-- **Specification weaknesses** (a construct that invites a false sense of assurance, an under-specified MUST, a missing guardrail): open a public issue titled `[security] SC-014: <summary>` so it can be discussed and corrected in the open.
-- **Future reference tooling**, once it exists: report privately to **security@observalytics.com**. (As of this writing there is no ACPM-specific tooling beyond the shared schema validator, so this path is forward-looking.)
+- **Specification weaknesses** (a construct that invites a false sense of assurance, an under-specified MUST, a missing guardrail): open a public issue titled `[security] SC-013: <summary>` so it can be discussed and corrected in the open.
+- **Reference tooling** (`tools/areg/`: signature verification, the digest, the fetch guard, the reference registry): report privately to **security@observalytics.com**.
 
-Please include: affected field/section or version, a minimal reproducing ACPM document or scenario, and the impact you observed.
+Please include: the affected section, field or file, the version, a minimal reproducing entry, request or scenario, and the impact you observed.
 
-## Threat model (normative references in SPECIFICATION §F, §G)
+## Threat model (normative text in SPECIFICATION §F and §J)
 
-ACPM's central security property is also its central limitation: **it is a claims format, not a verification protocol.** Consumers MUST treat every field in a profile as a self-reported claim by the subject (or whoever published the profile on the subject's behalf) unless they independently verify it.
+A registry entry is a pointer with claims attached. What a consumer can rely on depends on which of the optional protections an entry carries and on what the registry checked.
 
-| Threat | Mitigation required of the *consumer* (ACPM itself does not enforce this) |
-|--------|------------------------------------------------------------------------|
-| **Overstated trust level** | A profile can claim `trust.level: "enterprise"` with no backing evidence. Consumers gating on trust level MUST check `trust.attestation.evidence_url` and SHOULD require a verifiable attestation (third_party or formal_audit) before relying on `attested`/`enterprise` claims for consequential decisions. |
-| **Overstated or fabricated capability support** | `capabilities[].support: "native"` is asserted, not tested. Consumers performing capability matching for safety-relevant features SHOULD independently probe the subject (e.g. a smoke test) before trusting a `native` claim at face value. |
-| **Stale or falsified cost/SLA claims** | `cost_profile` and `sla` are point-in-time, unverified claims (§G). A subject can publish an attractive `sla.uptime_pct` it does not actually meet. ACPM has no field distinguishing "committed" from "observed" figures (a known gap, see CHANGELOG.md) — consumers making procurement or routing decisions SHOULD corroborate SLA claims against independent monitoring where the decision is consequential. |
-| **Unverified or absent signature** | `provenance.signature` is advisory: ACPM does not mandate a signature scheme, key distribution, or verification step. A profile without a verifiable signature SHOULD be treated as `trust.level: "untrusted"` regardless of what `trust.level` it self-declares, by any consumer that requires provenance assurance. |
-| **Delegation rule bypass via unsupported Condition `lang`** | A `delegation_rules[].condition` naming a `lang` the consumer does not implement MUST be treated as unsatisfiable-unknown (apply the conservative default — deny outbound, reject inbound) rather than silently treated as `allow`. Silent fallback to `allow` is a conformance violation. |
-| **Stale `attestation.expires_at`** | Consumers MUST check expiry before relying on an attestation; ACPM does not auto-invalidate expired attestations — the profile's `trust.level` field is not automatically downgraded when `expires_at` passes. |
-| **Profile/subject mismatch** | Nothing in ACPM cryptographically binds a profile to the real-world subject it claims to describe (beyond the advisory `sc_refs[]` cross-reference). A malicious actor could publish a profile claiming to describe a well-known agent/platform. Consumers SHOULD only trust profiles obtained from a channel they already trust (the subject's own domain, a registry they trust) rather than an arbitrary URL. |
+| Threat | What AREG provides | What remains with the consumer or registry |
+|--------|--------------------|--------------------------------------------|
+| **The document at `adef_url` is swapped after publication** | `definition_digest` pins the entry to one document; a signature does as well. A registry MUST NOT change either after publication. | Compute the digest of what you fetched and compare. An entry with neither digest nor signature gives no protection. |
+| **Someone publishes a higher version of another publisher's agent** | A registry MUST accept new versions of an `agent_id` only from the account that published its first version. | The rule is per registry. It does not help when the owner's own account is compromised: resolve a specific version and digest where a deployment is automatic. |
+| **A yanked version is replaced by a different document** | A `(agent_id, agent_version)` pair can be published once, yanked or not. | Re-check cached entries; treat 410 as a stop signal. |
+| **A signature under a key that is not the publisher's** | Signatures name a key id. A Signed registry verifies them against `publisher.public_key_url` and SHOULD require that URL to share the origin of `publisher.url`. | `public_key_url` is a statement by whoever held the registry account. Decide which origin or which out-of-band keys you trust for a publisher (§F.5). |
+| **Forged signature through the algorithm header** | Verifiers MUST NOT accept `none` or a symmetric algorithm, MUST check the key type against the algorithm, and MUST NOT accept `crit` or `b64` headers. | Use a verifier that enforces this. The reference tooling does, and its tests cover each case. |
+| **A key that verifies everything** | Verifiers MUST refuse Ed25519 public keys of small order, under which a signature can be made without a private key and verifies for every document. | Use a verifier that enforces this; many Ed25519 libraries do not. The reference tooling does. |
+| **A document with two canonical forms** | Documents must be I-JSON, so the digest is the same in every implementation. | Reject `NaN`, duplicate member names and oversized integers before computing a digest. |
+| **Compromised signing key** | None beyond the publisher removing the key from its JWK Set. | Re-fetch keys on an interval; do not trust a signature under a key that has been removed. |
+| **The registry is used to reach internal hosts** (server-side request forgery) | A registry that fetches publisher-supplied URLs MUST use `https` only, MUST NOT contact non-public addresses, MUST re-check redirects, and MUST limit size and time. | Operators: the reference fetch guard does not pin the address it checked. Put an egress proxy in front of a production registry. The reference fetcher refuses percent-encoded host names, IPv6 addresses that carry IPv4 ones, and redirects to another origin. |
+| **Publisher impersonation** | None. Who may publish is decided by the registry's own authentication. | Registries: review, rate limits, abuse reports. Consumers: read the registry description to see what a registry checks. |
+| **A flattering track record** | `outcome_summaries[]` carry a digest so a summary cannot be changed unnoticed. | The pointers are the publisher's choice and the registry does not verify them. Check a summary's issuer and signature (SC-006 §AD.3). |
+| **An unsafe agent with a valid entry** | None. A valid digest and signature show which document it is and who vouches for it. | Review the definition before running it. Conformance of a registry says nothing about the agents in it. |
+
+## The reference registry
+
+`python -m areg serve` is a reference implementation for tests and as a starting point. It is not hardened for production: it has no rate limiting, no review workflow, bearer tokens in a file, and all state in one process. Reports about it are welcome; "it should not be exposed to the internet as it is" is known.
 
 ## Scope
 
-In scope: the schema, the normative specification, and this repository's examples. Out of scope: any third-party tooling that produces or consumes ACPM profiles (report issues to their own maintainers), and the actual trustworthiness of any specific subject described by a profile (ACPM describes the claim format, not the subject).
+In scope: the schemas, the normative specification, the reference tooling and this repository's examples. Out of scope: third-party registries and clients (report to their maintainers), and the trustworthiness of any agent listed in any registry.
 
 ## Disclosure
 

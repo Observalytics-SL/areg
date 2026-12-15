@@ -1,0 +1,1786 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE rfc [
+  <!ENTITY nbsp    "&#160;">
+]>
+<rfc xmlns:xi="http://www.w3.org/2001/XInclude"
+     category="info"
+     docName="draft-schemacommons-areg-01"
+     ipr="trust200902"
+     submissionType="independent"
+     xml:lang="en"
+     version="3">
+
+  <front>
+    <title abbrev="AREG">Agent Registry (AREG)</title>
+    <seriesInfo name="Internet-Draft" value="draft-schemacommons-areg-01"/>
+
+    <author initials="B." surname="van Bussel" fullname="Bob van Bussel">
+      <organization>Observalytics SL</organization>
+      <address>
+        <email>bob@observalytics.com</email>
+        <uri>https://schemacommons.org</uri>
+      </address>
+    </author>
+
+    <date year="2026" month="December" day="14"/>
+    <area>ART</area>
+
+    <keyword>AI agents</keyword>
+    <keyword>agent registry</keyword>
+    <keyword>agent discovery</keyword>
+    <keyword>agent portability</keyword>
+    <keyword>JSON Schema</keyword>
+    <keyword>JWS</keyword>
+    <keyword>interoperability</keyword>
+
+    <abstract>
+      <t>
+        The Agent Registry (AREG) is an open, vendor-neutral
+        specification for publishing, discovering, and resolving
+        artificial intelligence (AI) agent definitions. An AREG registry
+        entry is a lightweight metadata document that records where a
+        specific version of an agent definition can be fetched, who
+        published it, which exact document it is, and who vouches for
+        it. AREG also defines a REST API that conforming registry
+        servers implement to expose search, resolution, and publication
+        endpoints to consumers and publishers.
+      </t>
+      <t>
+        AREG is the discovery and registry layer of the Schema Commons
+        agent stack. It registers agent definitions written in the Agent
+        Definition and Exchange Format (ADEF, SC-006), which earlier
+        versions of this document called AAIF, and can reference a
+        profile in the Agent Capability and Profile Model (ACPM, SC-014)
+        for richer capability, trust, cost, and service-level
+        information. This version adds a digest that pins an entry to
+        one document, signatures in the format ADEF itself uses,
+        pointers to an agent's published track record, ownership of an
+        agent identifier, and a description that a registry gives of
+        itself.
+      </t>
+    </abstract>
+  </front>
+
+  <middle>
+
+    <!-- ============================================================ -->
+    <section anchor="introduction" numbered="true" toc="default">
+      <name>Introduction</name>
+      <t>
+        A portable AI agent definition is only as useful as the
+        infrastructure that lets others find it. Today, agents are
+        shared by hard-coded URLs, proprietary marketplace databases, or
+        not at all. There is no standard vocabulary for expressing that
+        a specific version of an agent has been published, who is
+        responsible for it, whether it has been retracted, or how to
+        verify that the definition a consumer fetches is the same one
+        the publisher intended to distribute.
+      </t>
+      <t>
+        This document specifies the Agent Registry (AREG): a registry
+        entry document format and a REST API for registry servers.
+        Together they provide a common, interoperable foundation for
+        agent discovery across registries, orchestration platforms, and
+        toolchains, without requiring a central registry authority.
+      </t>
+      <t>
+        AREG is the third member of the Schema Commons agent stack. The
+        Agent Definition and Exchange Format (ADEF) <xref
+        target="SC-006"/>, called the Autonomous Agent Interchange
+        Format (AAIF) until its version 3.5, defines how to express a
+        portable agent definition that any conforming runtime can
+        execute. The Agent Capability and Profile Model (ACPM) <xref
+        target="SC-014"/> defines how to describe what an agent,
+        platform, tool, or model offers in terms of capabilities, trust,
+        cost, and service level. AREG defines where to find a published
+        agent, how to establish that the document at a given URL is the
+        one that was registered, and who vouches for it.
+      </t>
+      <t>
+        This document describes version 0.2.0 of AREG. Every registry
+        entry that is valid under version 0.1.0 remains valid. <xref
+        target="changes"/> lists what changed.
+      </t>
+      <section anchor="requirements-language" numbered="true" toc="default">
+        <name>Requirements Language</name>
+        <t>
+          The key words "<bcp14>MUST</bcp14>", "<bcp14>MUST NOT</bcp14>",
+          "<bcp14>REQUIRED</bcp14>", "<bcp14>SHALL</bcp14>",
+          "<bcp14>SHALL NOT</bcp14>", "<bcp14>SHOULD</bcp14>",
+          "<bcp14>SHOULD NOT</bcp14>", "<bcp14>RECOMMENDED</bcp14>",
+          "<bcp14>NOT RECOMMENDED</bcp14>", "<bcp14>MAY</bcp14>", and
+          "<bcp14>OPTIONAL</bcp14>" in this document are to be
+          interpreted as described in BCP 14 <xref target="RFC2119"/>
+          <xref target="RFC8174"/> when, and only when, they appear in
+          all capitals, as shown here.
+        </t>
+      </section>
+      <section anchor="scope" numbered="true" toc="default">
+        <name>Scope</name>
+        <t>
+          AREG is in scope for: the registry entry document format; the
+          REST API that registry servers implement; the digest that pins
+          an entry to one document; the signing model used to verify who
+          vouches for that document; versioning semantics for entries;
+          yanking (soft retraction) semantics; and the description a
+          registry gives of itself.
+        </t>
+        <t>
+          AREG is out of scope for: the content of the agent definition
+          at the entry's resolution URL (that is defined by ADEF <xref
+          target="SC-006"/>); capability, trust, cost, and service-level
+          description of the agent or registry server (that is defined
+          by ACPM <xref target="SC-014"/>); transport security
+          configuration; and how a registry creates accounts, reviews
+          entries or bills for them.
+        </t>
+      </section>
+    </section>
+
+    <!-- ============================================================ -->
+    <section anchor="terminology" numbered="true" toc="default">
+      <name>Terminology</name>
+      <dl newline="false" spacing="normal">
+        <dt>Definition</dt>
+        <dd>
+          The agent definition a registry entry points at: a document in
+          ADEF <xref target="SC-006"/>.
+        </dd>
+        <dt>Registry entry</dt>
+        <dd>
+          A JSON instance conforming to the AREG registry entry schema.
+          Describes one published version of one agent.
+        </dd>
+        <dt>Registry</dt>
+        <dd>
+          A server that stores registry entries and exposes them via the
+          AREG REST API defined in <xref target="rest-api"/>.
+        </dd>
+        <dt>Registry description</dt>
+        <dd>
+          A JSON document a registry serves to say who runs it, which
+          conformance level it claims and what it checks (<xref
+          target="registry-description"/>).
+        </dd>
+        <dt>Publisher</dt>
+        <dd>
+          The party that submits a registry entry to a registry.
+        </dd>
+        <dt>Account</dt>
+        <dd>
+          The identity a registry authenticates a publisher as. How
+          accounts are created is up to the registry.
+        </dd>
+        <dt>Consumer</dt>
+        <dd>
+          Software that queries a registry to discover, resolve, or
+          verify agents.
+        </dd>
+        <dt>Agent ID</dt>
+        <dd>
+          The stable UUID identifying one logical agent across all of
+          its published versions. Carried in both the definition and the
+          registry entry.
+        </dd>
+        <dt>Registry ID</dt>
+        <dd>
+          A UUID assigned by the registry to uniquely identify one
+          specific (agent_id, agent_version) entry. Stable for the
+          lifetime of that entry.
+        </dd>
+        <dt>Yanked</dt>
+        <dd>
+          An entry that has been retracted by its publisher. The entry
+          remains in the registry with yanked set to true but
+          <bcp14>MUST NOT</bcp14> be used for new deployments.
+        </dd>
+        <dt>Canonical JSON</dt>
+        <dd>
+          The deterministic byte representation produced by applying the
+          JSON Canonicalization Scheme <xref target="RFC8785"/> to a
+          JSON value.
+        </dd>
+        <dt>Definition digest</dt>
+        <dd>
+          The string "sha256:" followed by the lower-case hexadecimal
+          SHA-256 of the canonical JSON of the definition without its
+          signature fields (<xref target="signing-payload"/>).
+        </dd>
+        <dt>Conformance level</dt>
+        <dd>
+          One of the four cumulative levels in <xref
+          target="conformance"/> that a registry implementation claims.
+        </dd>
+      </dl>
+    </section>
+
+    <!-- ============================================================ -->
+    <section anchor="design-principles" numbered="true" toc="default">
+      <name>Design Principles</name>
+      <ol spacing="normal">
+        <li>
+          Entry, not copy. A registry entry is a pointer and metadata
+          record. The authoritative agent definition lives at adef_url.
+          The registry does not re-host agent definitions.
+        </li>
+        <li>
+          Immutable versions. Once a (agent_id, agent_version) entry is
+          published, its adef_url, definition_digest, signatures and
+          published_at <bcp14>MUST NOT</bcp14> change, and the pair can
+          never be published a second time. Corrections require a new
+          version. This makes entries auditable and cacheable.
+        </li>
+        <li>
+          Soft deletes only. Yanking sets yanked to true but preserves
+          the entry. Consumers can audit what was retracted and why; the
+          record of a version's existence is never erased.
+        </li>
+        <li>
+          Integrity without keys, authorship with keys. The digest lets
+          any consumer see that the document it fetched is the one that
+          was registered. A signature adds who vouches for it. Not every
+          publisher will sign; every publisher can state a digest.
+        </li>
+        <li>
+          One signature for the definition and the entry. An entry is
+          signed over the same bytes ADEF signs, so the signature a
+          definition already carries can be copied into the entry
+          unchanged.
+        </li>
+        <li>
+          Public reads, gated writes. Discovery is a public good. All
+          GET endpoints <bcp14>MUST</bcp14> be accessible without
+          authentication. Mutating endpoints <bcp14>MUST</bcp14> require
+          authentication.
+        </li>
+        <li>
+          One owner per agent. The account that publishes the first
+          version of an agent_id is the only one that can publish later
+          versions of it in that registry.
+        </li>
+        <li>
+          Decentralized by design. AREG defines no central registry
+          authority. Any party can operate a conforming registry.
+          Consumers may query multiple registries and merge results.
+        </li>
+      </ol>
+    </section>
+
+    <!-- ============================================================ -->
+    <section anchor="entry-format" numbered="true" toc="default">
+      <name>Registry Entry Format</name>
+      <section anchor="object-model" numbered="true" toc="default">
+        <name>Object Model</name>
+        <t>
+          A registry entry is a JSON object. Its normative definition is
+          a JSON Schema <xref target="JSON-SCHEMA"/> with the identifier
+          https://schemacommons.org/SC-013/registry-entry.schema.json,
+          published with the specification <xref target="AREG-REPO"/>.
+          The following diagram shows its structure (informative):
+        </t>
+        <artwork name="" type="" align="left" alt=""><![CDATA[
+RegistryEntry (root)
+  sc_standard        "SC-013" (required)
+  sc_version         semver (required)
+  registry_id        UUID, assigned by the registry
+  agent_id           UUID, from the definition (required)
+  agent_version      semver, from the definition (required)
+  published_at       date-time, set by the registry on POST
+  updated_at         date-time, set on PATCH and on yank
+  publisher
+    name             string (required)
+    url              URI (required)
+    public_key_url   URI of a JWK Set
+    contact          string, abuse and security contact
+  adef_url           URI (required; aaif_url is the old name)
+  definition_digest  "sha256:..." of the definition
+  signatures[]       compact detached JWS, one per signer
+  signature          deprecated single signature | null
+  tags[]             string[]
+  conformance_level  enum
+  required_capabilities[]  string[]
+  acpm_profile_url   URI | null
+  outcome_summaries[]
+    url              URI (required)
+    digest           "sha256:..." of the summary
+    contract_id      string
+  yanked             boolean (default false)
+  yank_reason        string | null
+  license            string (SPDX ID)
+  x-*                extension keys
+        ]]></artwork>
+      </section>
+      <section anchor="field-definitions" numbered="true" toc="default">
+        <name>Field Definitions</name>
+        <section anchor="root-fields" numbered="true" toc="default">
+          <name>Root Fields</name>
+          <dl newline="false" spacing="normal">
+            <dt>sc_standard</dt>
+            <dd>
+              <bcp14>REQUIRED</bcp14>. The literal string "SC-013".
+              Identifies this document as an AREG registry entry.
+            </dd>
+            <dt>sc_version</dt>
+            <dd>
+              <bcp14>REQUIRED</bcp14>. The AREG schema version in
+              Semantic Versioning format. Current value: "0.2.0".
+            </dd>
+            <dt>registry_id</dt>
+            <dd>
+              <bcp14>REQUIRED</bcp14>. A UUID <xref target="RFC9562"/>
+              assigned by the registry at publish time. <bcp14>MUST
+              NOT</bcp14> change after it is assigned.
+            </dd>
+            <dt>agent_id</dt>
+            <dd>
+              <bcp14>REQUIRED</bcp14>. The agent_id of the definition at
+              adef_url. <bcp14>MUST</bcp14> match.
+            </dd>
+            <dt>agent_version</dt>
+            <dd>
+              <bcp14>REQUIRED</bcp14>. The agent.version of the
+              definition. <bcp14>MUST</bcp14> match. <bcp14>MUST</bcp14>
+              be MAJOR.MINOR.PATCH as Semantic Versioning 2.0.0 defines
+              it: ASCII digits, no leading zeros. A registry
+              <bcp14>MAY</bcp14> reject a part longer than 18 digits.
+            </dd>
+            <dt>published_at</dt>
+            <dd>
+              <bcp14>REQUIRED</bcp14>. The time of first publication, as
+              a date-time in UTC. Set by the registry; a value in a POST
+              body is ignored.
+            </dd>
+            <dt>updated_at</dt>
+            <dd>
+              <bcp14>OPTIONAL</bcp14>. The time of the most recent
+              metadata update or yank. Set by the registry.
+            </dd>
+          </dl>
+          <t>
+            Keys that begin with "x-" are accepted at the root of an
+            entry and of a registry description, in an item of
+            outcome_summaries, and in the policies of a registry
+            description. A consumer <bcp14>MUST</bcp14> ignore such a
+            key when it does not know it. "_comment", a string, is
+            accepted at the root of both documents and carries no
+            meaning. No other unknown key is valid.
+          </t>
+          <t>
+            Every AREG document, and every definition a registry digests
+            or verifies, <bcp14>MUST</bcp14> be I-JSON <xref
+            target="RFC7493"/>: UTF-8, no member name twice in one
+            object, no unpaired surrogates, and numbers that a double
+            holds exactly. Other JSON has no canonical form <xref
+            target="RFC8785"/>, so two implementations could compute
+            different digests for it. A registry rejects such a request
+            body with 400 and such a definition with 422.
+          </t>
+          <t>
+            The schemas write their patterns as JSON Schema defines
+            them, with ECMA-262 semantics. Validators that use another
+            regular-expression dialect can accept values the patterns
+            exclude, such as a version followed by a newline. An
+            implementation <bcp14>MUST</bcp14> apply the patterns with
+            ECMA-262 semantics, or check those values again.
+          </t>
+        </section>
+        <section anchor="publisher-object" numbered="true" toc="default">
+          <name>The publisher Object</name>
+          <dl newline="false" spacing="normal">
+            <dt>publisher.name</dt>
+            <dd>
+              <bcp14>REQUIRED</bcp14>. Human-readable publisher name.
+            </dd>
+            <dt>publisher.url</dt>
+            <dd>
+              <bcp14>REQUIRED</bcp14>. The publisher's canonical URL.
+            </dd>
+            <dt>publisher.public_key_url</dt>
+            <dd>
+              <bcp14>OPTIONAL</bcp14>. The URL of the publisher's JWK
+              Set <xref target="RFC7517"/>, holding the public keys for
+              signatures. <bcp14>REQUIRED</bcp14> when the entry is
+              signed. <bcp14>SHOULD</bcp14> have the same origin as
+              publisher.url. A PEM public key is accepted only for the
+              deprecated signature field.
+            </dd>
+            <dt>publisher.contact</dt>
+            <dd>
+              <bcp14>OPTIONAL</bcp14>. Contact email address or URI for
+              abuse and security reports.
+            </dd>
+          </dl>
+        </section>
+        <section anchor="resolution-fields" numbered="true" toc="default">
+          <name>Resolution Fields</name>
+          <dl newline="false" spacing="normal">
+            <dt>adef_url</dt>
+            <dd>
+              <bcp14>REQUIRED</bcp14> unless aaif_url is given. The
+              resolvable URL of the ADEF agent definition.
+              <bcp14>MUST</bcp14> return a document with matching
+              agent_id and agent.version. <bcp14>SHOULD</bcp14> be a URL
+              whose content does not change, such as one that contains
+              the version or a tag.
+            </dd>
+            <dt>aaif_url</dt>
+            <dd>
+              Deprecated name of adef_url, from version 0.1. An entry
+              <bcp14>MUST</bcp14> carry adef_url, aaif_url, or both with
+              the same value. A consumer reads adef_url and falls back
+              to aaif_url. Producers <bcp14>SHOULD</bcp14> write
+              adef_url, and <bcp14>MAY</bcp14> add aaif_url for
+              consumers that know only version 0.1.
+            </dd>
+            <dt>definition_digest</dt>
+            <dd>
+              <bcp14>OPTIONAL</bcp14> but <bcp14>RECOMMENDED</bcp14>.
+              The definition digest (<xref
+              target="definition-digest"/>).
+            </dd>
+            <dt>signatures</dt>
+            <dd>
+              <bcp14>OPTIONAL</bcp14>. An array of signatures over the
+              definition, each a JSON Web Signature in compact form with
+              a detached payload (<xref target="signatures"/>). Left out
+              when there is none.
+            </dd>
+            <dt>signature</dt>
+            <dd>
+              Deprecated; use signatures. The single signature of
+              version 0.1, over the canonical JSON of the whole document
+              (<xref target="legacy-signature"/>). Null for unsigned
+              entries.
+            </dd>
+          </dl>
+        </section>
+        <section anchor="discovery-fields" numbered="true" toc="default">
+          <name>Discovery Metadata</name>
+          <dl newline="false" spacing="normal">
+            <dt>tags</dt>
+            <dd>
+              <bcp14>OPTIONAL</bcp14>. Free-form topic tags. Lower-case,
+              hyphenated values are <bcp14>RECOMMENDED</bcp14>.
+            </dd>
+            <dt>conformance_level</dt>
+            <dd>
+              <bcp14>OPTIONAL</bcp14>. The highest ADEF conformance
+              level whose features the definition uses, one of "Core",
+              "Tooled", "Portable", "Multi-agent", "Observable",
+              "Enterprise" or "Stateful", as stated by the publisher.
+              The definition does not carry this value and a registry
+              does not check it.
+            </dd>
+            <dt>required_capabilities</dt>
+            <dd>
+              <bcp14>OPTIONAL</bcp14>. A copy of
+              agent.required_capabilities of the definition, so that a
+              consumer can filter without fetching every definition.
+              When present it <bcp14>MUST</bcp14> hold the same values
+              as the definition.
+            </dd>
+            <dt>acpm_profile_url</dt>
+            <dd>
+              <bcp14>OPTIONAL</bcp14>. The URL of an ACPM profile <xref
+              target="SC-014"/> that describes what this agent offers.
+              Null or absent if none is published.
+            </dd>
+            <dt>outcome_summaries</dt>
+            <dd>
+              <bcp14>OPTIONAL</bcp14>. The published track record of
+              this version: an array of pointers to ADEF outcome
+              summaries. Each has a url (<bcp14>REQUIRED</bcp14>), a
+              digest of the summary computed like the definition digest,
+              and the contract_id the summary counts. The publisher adds
+              a pointer when a new summary is issued.
+            </dd>
+          </dl>
+        </section>
+        <section anchor="lifecycle-fields" numbered="true" toc="default">
+          <name>Lifecycle Fields</name>
+          <dl newline="false" spacing="normal">
+            <dt>yanked</dt>
+            <dd>
+              <bcp14>OPTIONAL</bcp14>. If true, this entry has been
+              retracted. Consumers <bcp14>MUST NOT</bcp14> use yanked
+              entries for new deployments. Default: false.
+            </dd>
+            <dt>yank_reason</dt>
+            <dd>
+              Human-readable reason for yanking. <bcp14>REQUIRED</bcp14>
+              when yanked is true; null or absent otherwise.
+            </dd>
+            <dt>license</dt>
+            <dd>
+              <bcp14>OPTIONAL</bcp14>. The SPDX identifier of the
+              licence of the definition (not of the registry entry).
+              <bcp14>SHOULD</bcp14> equal provenance.license of the
+              definition when that is set.
+            </dd>
+          </dl>
+        </section>
+      </section>
+      <section anchor="registry-description" numbered="true" toc="default">
+        <name>Registry Description</name>
+        <t>
+          A registry describes itself in a JSON document served at GET
+          /v1/registry. A consumer that queries several registries uses
+          it to decide how much weight an entry from each one carries.
+        </t>
+        <dl newline="false" spacing="normal">
+          <dt>sc_standard</dt>
+          <dd>
+            <bcp14>REQUIRED</bcp14>. The literal string "SC-013".
+          </dd>
+          <dt>sc_version</dt>
+          <dd>
+            <bcp14>REQUIRED</bcp14>. The AREG version the registry
+            implements.
+          </dd>
+          <dt>name</dt>
+          <dd>
+            <bcp14>REQUIRED</bcp14>. Human-readable name of the
+            registry.
+          </dd>
+          <dt>base_url</dt>
+          <dd>
+            <bcp14>REQUIRED</bcp14>. The base URL of the API, ending in
+            "/v1".
+          </dd>
+          <dt>operator</dt>
+          <dd>
+            <bcp14>OPTIONAL</bcp14>. An object with name
+            (<bcp14>REQUIRED</bcp14>), url, and a contact for reports
+            about the registry itself.
+          </dd>
+          <dt>conformance_level</dt>
+          <dd>
+            <bcp14>REQUIRED</bcp14>. The highest level of <xref
+            target="conformance"/> the registry claims: "Discover",
+            "Publish", "Signed" or "Full". Self-certified.
+          </dd>
+          <dt>signature_algorithms</dt>
+          <dd>
+            <bcp14>OPTIONAL</bcp14>. The JWS algorithms the registry
+            verifies when an entry is published.
+          </dd>
+          <dt>policies.definition_fetched</dt>
+          <dd>
+            <bcp14>OPTIONAL</bcp14>. True if the registry fetches the
+            definition at publish time and checks it against the entry.
+          </dd>
+          <dt>policies.digest_required</dt>
+          <dd>
+            <bcp14>OPTIONAL</bcp14>. True if an entry without
+            definition_digest is rejected.
+          </dd>
+          <dt>policies.signatures_required</dt>
+          <dd>
+            <bcp14>OPTIONAL</bcp14>. True if an unsigned entry is
+            rejected.
+          </dd>
+          <dt>policies.key_origin_checked</dt>
+          <dd>
+            <bcp14>OPTIONAL</bcp14>. True if publisher.public_key_url
+            must have the same origin as publisher.url.
+          </dd>
+          <dt>authentication_url</dt>
+          <dd>
+            <bcp14>OPTIONAL</bcp14>. Where the registry documents how
+            publishers authenticate.
+          </dd>
+          <dt>terms_url</dt>
+          <dd>
+            <bcp14>OPTIONAL</bcp14>. Terms of use and the registry's
+            policy on review and abuse reports.
+          </dd>
+        </dl>
+      </section>
+    </section>
+
+    <!-- ============================================================ -->
+    <section anchor="rest-api" numbered="true" toc="default">
+      <name>REST API</name>
+      <section anchor="api-conventions" numbered="true" toc="default">
+        <name>Conventions</name>
+        <t>
+          A registry server <bcp14>MUST</bcp14> expose the endpoints
+          below under a stable base URL, which it <bcp14>MUST</bcp14>
+          document. All paths are relative to that base URL and begin
+          with "/v1".
+        </t>
+        <t>
+          All request and response bodies are JSON <xref
+          target="RFC8259"/>. Requests that include a body
+          <bcp14>MUST</bcp14> send Content-Type: application/areg+json
+          (<xref target="iana"/>). A registry <bcp14>MUST</bcp14> accept
+          that type, <bcp14>MAY</bcp14> also accept application/json,
+          and answers any other with 415. Responses carry Content-Type:
+          application/areg+json.
+        </t>
+        <t>
+          All error responses use the following form, to which a
+          registry <bcp14>MAY</bcp14> add members:
+        </t>
+        <artwork name="" type="" align="left" alt=""><![CDATA[
+{ "error": "short_code", "detail": "human-readable explanation" }
+        ]]></artwork>
+        <t>
+          A registry <bcp14>MUST</bcp14> answer 404 to a path it does
+          not serve and 405 to a method that is not defined for a path.
+        </t>
+        <t>
+          All GET endpoints <bcp14>MUST</bcp14> be accessible without
+          authentication. Mutating endpoints (POST, PATCH, DELETE)
+          <bcp14>MUST</bcp14> require authentication, and a request
+          without valid credentials is answered with 401. The
+          authentication mechanism is registry-defined and out of scope
+          of this document. A registry <bcp14>MUST</bcp14> document it,
+          and <bcp14>SHOULD</bcp14> give the location of that
+          documentation in authentication_url of its registry
+          description.
+        </t>
+      </section>
+      <section anchor="api-registry" numbered="true" toc="default">
+        <name>GET /v1/registry</name>
+        <t>
+          Returns the registry description (<xref
+          target="registry-description"/>). Response 200: the registry
+          description object.
+        </t>
+      </section>
+      <section anchor="api-list" numbered="true" toc="default">
+        <name>GET /v1/entries</name>
+        <t>
+          Returns a paginated list of registry entries. Yanked entries
+          are excluded unless include_yanked=true is supplied. Entries
+          are ordered by published_at, newest first, and by registry_id
+          where that is equal, so that pages do not overlap.
+        </t>
+        <t>
+          Query parameters:
+        </t>
+        <dl newline="false" spacing="normal">
+          <dt>tag (repeatable)</dt>
+          <dd>
+            Include entries carrying any of the supplied tags (OR
+            logic).
+          </dd>
+          <dt>capability (repeatable)</dt>
+          <dd>
+            Include only entries whose required_capabilities array
+            contains all supplied values (AND logic).
+          </dd>
+          <dt>conformance_level</dt>
+          <dd>
+            Exact match against the conformance_level field.
+          </dd>
+          <dt>publisher_url</dt>
+          <dd>
+            Exact match against publisher.url.
+          </dd>
+          <dt>agent_id</dt>
+          <dd>
+            Every version of one agent.
+          </dd>
+          <dt>definition_digest</dt>
+          <dd>
+            The entries that were registered for one exact document.
+            Lets a consumer that holds a definition find out whether it
+            is a published agent, and whose.
+          </dd>
+          <dt>signed</dt>
+          <dd>
+            If true, only entries that carry a signature. If false, only
+            entries that carry none.
+          </dd>
+          <dt>include_yanked</dt>
+          <dd>
+            If true, include yanked entries. Default: false.
+          </dd>
+          <dt>page</dt>
+          <dd>
+            1-based page number. Default: 1.
+          </dd>
+          <dt>per_page</dt>
+          <dd>
+            Results per page. Default: 20. Maximum: 100.
+          </dd>
+        </dl>
+        <t>
+          Response 200:
+        </t>
+        <artwork name="" type="" align="left" alt=""><![CDATA[
+{
+  "entries": [ /* array of registry entry objects */ ],
+  "total": 42,
+  "page": 1,
+  "per_page": 20
+}
+        ]]></artwork>
+        <t>
+          Response 400: a value that cannot be used (per_page above 100,
+          a page below 1, a boolean that is neither true nor false), or
+          a parameter the registry does not support. A registry
+          <bcp14>MAY</bcp14> define further query parameters, for
+          example for full-text search. It <bcp14>MUST</bcp14> answer
+          400 to a parameter it does not support instead of ignoring it:
+          an ignored filter returns entries the consumer asked to leave
+          out.
+        </t>
+      </section>
+      <section anchor="api-get-one" numbered="true" toc="default">
+        <name>GET /v1/entries/{registry_id}</name>
+        <t>
+          Returns a single registry entry by its registry_id. Response
+          200: the registry entry object. Response 404: no entry has
+          this registry_id.
+        </t>
+      </section>
+      <section anchor="api-resolve" numbered="true" toc="default">
+        <name>GET /v1/resolve/{agent_id}</name>
+        <t>
+          Returns the latest non-yanked entry for the given agent_id,
+          ordered by agent_version in Semantic Versioning order,
+          descending. Response 200: the registry entry object. Response
+          404: no non-yanked entry exists for this agent_id.
+        </t>
+      </section>
+      <section anchor="api-resolve-version" numbered="true" toc="default">
+        <name>GET /v1/resolve/{agent_id}/{version}</name>
+        <t>
+          Returns the entry for a specific (agent_id, agent_version)
+          pair. Response 200: the registry entry object. Response 404:
+          no entry exists for this pair. Response 410: the entry exists
+          but is yanked; the body includes yank_reason.
+        </t>
+      </section>
+      <section anchor="api-publish" numbered="true" toc="default">
+        <name>POST /v1/entries</name>
+        <t>
+          Publishes a new registry entry. The publisher
+          <bcp14>MUST</bcp14> supply all required fields except
+          registry_id, published_at, and updated_at. The registry
+          assigns those three and <bcp14>MUST NOT</bcp14> take their
+          values from the request. The registry <bcp14>MUST</bcp14>
+          validate the entry against the registry entry schema before
+          accepting it, and <bcp14>MUST</bcp14> reject an entry that is
+          submitted as yanked.
+        </t>
+        <t>
+          Ownership. The account that publishes the first entry for an
+          agent_id owns that agent in the registry. The registry
+          <bcp14>MUST</bcp14> reject a POST for that agent_id from any
+          other account with 403. Without this rule anyone could publish
+          a higher version of someone else's agent and have GET
+          /v1/resolve/{agent_id} return it. A registry
+          <bcp14>SHOULD</bcp14> tie publisher.url to an account in the
+          same way.
+        </t>
+        <t>
+          One entry per version. The registry <bcp14>MUST</bcp14> reject
+          a POST for a (agent_id, agent_version) pair that already has
+          an entry, yanked or not, with 409.
+        </t>
+        <t>
+          Checks against the definition. The registry
+          <bcp14>SHOULD</bcp14>, and at the Signed level
+          <bcp14>MUST</bcp14>, fetch the definition at publish time and
+          reject the request with 422 when:
+        </t>
+        <ul spacing="normal">
+          <li>
+            the document cannot be fetched or is not JSON;
+          </li>
+          <li>
+            its agent_id or agent.version differs from the entry;
+          </li>
+          <li>
+            the entry has a definition_digest and it is not the digest
+            of the document;
+          </li>
+          <li>
+            the entry has required_capabilities and it does not hold the
+            same values as agent.required_capabilities of the document;
+          </li>
+          <li>
+            the entry is signed and the signatures are not accepted
+            (<xref target="verification"/>).
+          </li>
+        </ul>
+        <t>
+          A registry that fetched the definition <bcp14>MAY</bcp14>
+          record its digest in definition_digest when the publisher left
+          it out. A registry <bcp14>MAY</bcp14> require a digest or a
+          signature from every entry, and says so in its registry
+          description. <xref target="sec-fetch"/> sets limits on the
+          requests a registry makes to publisher-supplied URLs.
+        </t>
+        <t>
+          Response 201: an object with registry_id and published_at.
+          Response 400: schema validation failure. Response 401: no
+          valid credentials. Response 403: the agent_id belongs to
+          another account. Response 409: an entry for this pair already
+          exists. Response 422: the entry does not match the definition,
+          a signature is not accepted, or the registry requires a digest
+          or signature that is missing.
+        </t>
+      </section>
+      <section anchor="api-patch" numbered="true" toc="default">
+        <name>PATCH /v1/entries/{registry_id}</name>
+        <t>
+          Updates mutable metadata on an existing, non-yanked entry. The
+          body is a JSON object holding the fields to change; a field
+          set to null is removed. The following fields
+          <bcp14>MAY</bcp14> be updated: tags, acpm_profile_url,
+          outcome_summaries, and publisher.contact. Every other field is
+          immutable, in particular agent_id, agent_version, adef_url,
+          aaif_url, definition_digest, signatures, signature,
+          publisher.name, publisher.url, publisher.public_key_url and
+          published_at. The registry <bcp14>MUST</bcp14> reject a PATCH
+          that attempts to modify an immutable field with 422. It sets
+          updated_at and validates the result against the schema.
+        </t>
+        <t>
+          Response 200: the updated registry entry object. Response 400:
+          the result is not a valid entry. Response 403: the requester
+          does not own this entry. Response 404: entry not found.
+          Response 409: the entry is yanked. Response 422: attempt to
+          modify an immutable field.
+        </t>
+      </section>
+      <section anchor="api-yank" numbered="true" toc="default">
+        <name>DELETE /v1/entries/{registry_id}</name>
+        <t>
+          Marks an entry as yanked. The entry is not removed; yanked is
+          set to true, yank_reason is recorded and updated_at is set.
+          The request body is a JSON object with a yank_reason string,
+          which is <bcp14>REQUIRED</bcp14>.
+        </t>
+        <t>
+          Response 200: the updated registry entry object. Response 400:
+          no yank_reason. Response 403: the requester does not own this
+          entry. Response 404: entry not found. Response 409: the entry
+          is already yanked.
+        </t>
+      </section>
+    </section>
+
+    <!-- ============================================================ -->
+    <section anchor="signing-model" numbered="true" toc="default">
+      <name>Digest and Signing Model</name>
+      <t>
+        An entry points at a document it does not contain. Two fields
+        tie the two together. definition_digest says which document was
+        registered. signatures says who vouches for it. Both are
+        <bcp14>OPTIONAL</bcp14> and fully specified, and both are taken
+        over the same bytes.
+      </t>
+      <section anchor="signing-payload" numbered="true" toc="default">
+        <name>The Signing Payload</name>
+        <t>
+          The signing payload of a definition is the canonical JSON
+          <xref target="RFC8785"/> of the document without its signature
+          fields: "signature" and "signatures" at the root and in
+          "provenance". If that leaves "provenance" empty, "provenance"
+          is left out as well. This is the payload ADEF <xref
+          target="SC-006"/> defines for its own signatures, so the
+          values below are the same ones ADEF tooling computes.
+        </t>
+      </section>
+      <section anchor="definition-digest" numbered="true" toc="default">
+        <name>The Definition Digest</name>
+        <t>
+          definition_digest is the string "sha256:" followed by the
+          lower-case hexadecimal SHA-256 of the signing payload. It is
+          the value ADEF calls agent_definition_digest.
+        </t>
+        <ul spacing="normal">
+          <li>
+            Because signature fields are left out, a publisher can sign
+            a definition, or add a second signature, after it was
+            registered without changing the digest.
+          </li>
+          <li>
+            A consumer that fetches the document at adef_url
+            <bcp14>SHOULD</bcp14> compute the digest and compare it with
+            the entry. If they differ, the document is not the one that
+            was registered and <bcp14>MUST NOT</bcp14> be used as that
+            version.
+          </li>
+          <li>
+            The digest needs no key. It shows that a document is
+            unchanged since registration. It does not show who wrote it.
+          </li>
+        </ul>
+      </section>
+      <section anchor="signatures" numbered="true" toc="default">
+        <name>Signatures</name>
+        <t>
+          Each value in signatures is a JSON Web Signature <xref
+          target="RFC7515"/> in compact serialization with a detached
+          payload: the protected header, two dots, and the signature,
+          both parts base64url without padding.
+        </t>
+        <ul spacing="normal">
+          <li>
+            The payload is the signing payload (<xref
+            target="signing-payload"/>). It is not transmitted; the
+            verifier computes it from the document it fetched.
+          </li>
+          <li>
+            The protected header <bcp14>MUST</bcp14> contain "alg" and
+            "kid". It <bcp14>MUST NOT</bcp14> contain "crit" or "b64".
+          </li>
+          <li>
+            Implementations that verify <bcp14>MUST</bcp14> support
+            "alg" "EdDSA" with Ed25519 <xref target="RFC8037"/> and
+            "ES256" <xref target="RFC7518"/>, and <bcp14>SHOULD</bcp14>
+            support "RS256", with keys of at least 2048 bits.
+            Implementations that sign <bcp14>SHOULD</bcp14> use "EdDSA".
+            An implementation <bcp14>MUST NOT</bcp14> accept "none" or a
+            symmetric algorithm.
+          </li>
+          <li>
+            A verifier <bcp14>MUST</bcp14> reject an Ed25519 public key
+            of small order: one of the eight points whose multiple by 8
+            is the neutral element, in any encoding. Under such a key a
+            signature can be made without a private key and verifies for
+            every document, and <xref target="RFC8032"/> does not
+            require verifiers to refuse it.
+          </li>
+          <li>
+            The publisher publishes the public keys as a JWK Set <xref
+            target="RFC7517"/> at publisher.public_key_url, each key
+            with a "kid". The URL <bcp14>MUST</bcp14> remain resolvable
+            for as long as the entry is in use.
+          </li>
+        </ul>
+        <t>
+          No signature covers another, so several parties can sign the
+          same definition and each signature stands alone. A definition
+          that carries signatures in its own provenance.signatures can
+          have them copied into the entry unchanged. The entry then
+          records, immutably, which signatures were presented at
+          publication.
+        </t>
+      </section>
+      <section anchor="verification" numbered="true" toc="default">
+        <name>Verification</name>
+        <ol spacing="normal">
+          <li>
+            Fetch the definition from adef_url (or aaif_url) and compute
+            the signing payload.
+          </li>
+          <li>
+            If the entry has a definition_digest, compare it. Stop if it
+            differs.
+          </li>
+          <li>
+            Obtain the publisher's keys (<xref target="key-trust"/>).
+          </li>
+          <li>
+            For each value in signatures, read "kid" from the protected
+            header, find that key, and verify the JWS over the protected
+            header, a dot, and the base64url encoding of the payload.
+          </li>
+        </ol>
+        <t>
+          The signatures are accepted when at least one verifies and
+          none fails. A signature whose key is not among the publisher's
+          keys is neither: it may be from a third party whose keys the
+          verifier does not have. A signature that is malformed, or that
+          names a key the verifier has and does not verify under it,
+          fails.
+        </t>
+        <t>
+          A registry at the Signed level applies this at publish time
+          with the keys at publisher.public_key_url, and rejects the
+          entry with 422 when the signatures are not accepted. If
+          verification fails, the definition <bcp14>MUST</bcp14> be
+          treated as untrusted regardless of other metadata in the
+          registry entry.
+        </t>
+      </section>
+      <section anchor="key-trust" numbered="true" toc="default">
+        <name>Which Keys to Trust</name>
+        <t>
+          publisher.public_key_url is a statement by whoever held the
+          publisher's account at the registry. A consumer decides
+          whether that is enough.
+        </t>
+        <ul spacing="normal">
+          <li>
+            A consumer <bcp14>MUST NOT</bcp14> treat a key as the
+            publisher's only because an entry points at it. It
+            <bcp14>SHOULD</bcp14> accept the URL when it has the same
+            origin as a publisher.url it already associates with that
+            publisher, or use keys it obtained from the publisher out of
+            band.
+          </li>
+          <li>
+            A registry at the Signed level <bcp14>SHOULD</bcp14> reject
+            an entry whose publisher.public_key_url does not have the
+            same origin as publisher.url, and states in
+            policies.key_origin_checked whether it does. Origins are
+            compared after scheme and host are put in lower case and a
+            default port is left out. A registry that checks the origin
+            <bcp14>MUST NOT</bcp14> follow a redirect for the keys to
+            another origin.
+          </li>
+          <li>
+            A consumer <bcp14>MUST NOT</bcp14> cache keys indefinitely;
+            it <bcp14>SHOULD</bcp14> fetch them again at an interval
+            appropriate to its security policy.
+          </li>
+        </ul>
+      </section>
+      <section anchor="legacy-signature" numbered="true" toc="default">
+        <name>The Single Signature of Version 0.1</name>
+        <t>
+          Version 0.1 defined one signature field: a compact detached
+          JWS over the canonical JSON of the whole document at the
+          definition URL, with ES256 recommended, no required "kid", and
+          a key published as a JWK Set or as a PEM file. It is
+          deprecated. Implementations that verify <bcp14>MUST</bcp14>
+          still verify it as version 0.1 defined it: over the whole
+          document, with the algorithms of <xref target="signatures"/>.
+          A key matches when it has the "kid" the header names, or when
+          the header or the key names no "kid" and the key fits the
+          algorithm. A PEM key never has a "kid". Producers
+          <bcp14>SHOULD</bcp14> write signatures.
+        </t>
+        <t>
+          The two payloads are the same bytes for a definition that
+          carries no signature fields of its own, which was the usual
+          case under version 0.1.
+        </t>
+      </section>
+      <section anchor="signing-constraints" numbered="true" toc="default">
+        <name>Constraints</name>
+        <ul spacing="normal">
+          <li>
+            A registry <bcp14>MUST NOT</bcp14> modify adef_url,
+            aaif_url, definition_digest, signatures or signature after
+            an entry is published.
+          </li>
+          <li>
+            A consumer that requires signed entries <bcp14>MUST</bcp14>
+            reject entries that carry no signature.
+          </li>
+          <li>
+            A signature shows that the holder of a key signed exactly
+            these bytes. It does not show that the agent is safe to run.
+          </li>
+        </ul>
+      </section>
+    </section>
+
+    <!-- ============================================================ -->
+    <section anchor="versioning-yanking" numbered="true" toc="default">
+      <name>Versioning and Yanking</name>
+      <section anchor="versioning" numbered="true" toc="default">
+        <name>Versioning</name>
+        <t>
+          A registry entry identifies exactly one (agent_id,
+          agent_version) pair. When an agent definition is updated, a
+          new entry <bcp14>MUST</bcp14> be published with the new
+          agent_version value, by the account that owns the agent (<xref
+          target="api-publish"/>). The new entry receives a new
+          registry_id. The previous entry remains in the registry
+          unchanged.
+        </t>
+        <t>
+          The GET /v1/resolve/{agent_id} endpoint returns the latest
+          non-yanked entry, where "latest" is determined by Semantic
+          Version ordering of agent_version descending.
+        </t>
+      </section>
+      <section anchor="yanking" numbered="true" toc="default">
+        <name>Yanking</name>
+        <t>
+          Yanking retracts a specific (agent_id, agent_version) entry.
+          Yanking is <bcp14>REQUIRED</bcp14> when a security
+          vulnerability is found in the agent definition, when the
+          document at adef_url has been changed in a way that
+          invalidates the entry, for example so that it no longer has
+          the registered digest, or when the publisher otherwise
+          withdraws the version.
+        </t>
+        <t>
+          Yanking <bcp14>MUST NOT</bcp14> be reversed by setting yanked
+          back to false, and a yanked version <bcp14>MUST NOT</bcp14> be
+          published again: the pair would then name two different
+          documents. If a version was inadvertently yanked, the
+          publisher <bcp14>SHOULD</bcp14> publish the definition under a
+          new agent_version with a corrective note.
+        </t>
+        <t>
+          A registry <bcp14>MUST</bcp14> preserve yanked entries.
+          Consumers who hold a reference to a specific registry_id
+          <bcp14>MUST</bcp14> be able to retrieve it, including its
+          yank_reason, for audit purposes.
+        </t>
+        <t>
+          Consumers that cache registry entries locally
+          <bcp14>MUST</bcp14> periodically re-check the live entry to
+          detect yanking.
+        </t>
+      </section>
+    </section>
+
+    <!-- ============================================================ -->
+    <section anchor="relationship" numbered="true" toc="default">
+      <name>Relationship to Other Work</name>
+      <t>
+        ADEF <xref target="SC-006"/>, called AAIF until its version 3.5,
+        defines the content of the agent definition that adef_url
+        resolves to. A registry entry carries agent_id and
+        required_capabilities from the definition to enable search
+        without fetching every definition. AREG takes its digest and its
+        signature format from ADEF, so that one digest and one signature
+        serve the definition, its outcome records and its registry
+        entry. The outcome_summaries of an entry point at ADEF outcome
+        summaries, which count how often the intended outcome of an
+        agent's runs was independently confirmed.
+      </t>
+      <t>
+        ACPM <xref target="SC-014"/> provides a richer capability
+        profile that acpm_profile_url optionally points to. ACPM
+        profiles give consumers capability, trust, cost, and SLA
+        information beyond the minimal conformance_level and
+        required_capabilities in the registry entry, and list the same
+        outcome summaries with the same digest. Neither AREG nor ACPM
+        requires the other.
+      </t>
+      <t>
+        The A2A Protocol <xref target="A2A"/> defines Agent Cards that
+        an agent server exposes at a well-known URL to advertise its
+        runtime capabilities. Agent Cards are designed for runtime
+        service discovery, while AREG registry entries are designed for
+        catalog discovery prior to connection. The two are
+        complementary: an ACPM profile of a registered agent can name
+        its Agent Card among its identifiers.
+      </t>
+      <t>
+        MCP Server Cards <xref target="MCP-SERVER-CARD"/> are a static
+        JSON document that describes a Model Context Protocol server's
+        identity, endpoints and supported protocol versions. They leave
+        out tools, resources and prompts on purpose, because those can
+        differ per user. The MCP Registry <xref target="MCP-REGISTRY"/>
+        is a catalogue of MCP servers; its documentation describes it as
+        a preview at the time of writing. Both describe and locate MCP
+        servers: the tools an agent may use. AREG locates agent
+        definitions: the portable description of the agent itself. An
+        agent definition that uses MCP tools names those servers in its
+        own tools. The two kinds of registry therefore sit side by side,
+        and nothing in AREG duplicates what the other holds.
+      </t>
+      <t>
+        The versioning and yanking semantics, and the rule that a name
+        belongs to the account that first published it, follow the
+        practice of software package registries.
+      </t>
+    </section>
+
+    <!-- ============================================================ -->
+    <section anchor="conformance" numbered="true" toc="default">
+      <name>Conformance</name>
+      <t>
+        Conformance levels apply to software that implements an AREG
+        registry server. Levels are cumulative: a server claiming Full
+        satisfies every requirement of Discover through Signed.
+        Conformance is self-certified; there is no central certifying
+        authority. A registry states its level in its registry
+        description.
+      </t>
+      <dl newline="false" spacing="normal">
+        <dt>Discover</dt>
+        <dd>
+          Implements GET /v1/registry, GET /v1/entries, GET
+          /v1/entries/{id}, GET /v1/resolve/{agent_id}, and GET
+          /v1/resolve/{agent_id}/{version}. Serves only entries that are
+          valid against the registry entry schema. Returns the correct
+          Content-Type. Reads aaif_url where an entry has no adef_url.
+          All endpoints accessible without authentication.
+        </dd>
+        <dt>Publish</dt>
+        <dd>
+          Discover, plus POST /v1/entries, PATCH /v1/entries/{id}, and
+          DELETE /v1/entries/{id}. Enforces authentication on mutating
+          endpoints. Assigns registry_id and published_at server-side.
+          Enforces one owner per agent_id and one entry per (agent_id,
+          agent_version).
+        </dd>
+        <dt>Signed</dt>
+        <dd>
+          Publish, plus fetches the definition on POST and applies every
+          check of <xref target="api-publish"/> against it, including
+          the digest. Verifies signatures and the deprecated signature
+          as <xref target="signing-model"/> defines, with EdDSA and
+          ES256 at least, and rejects entries whose signatures are not
+          accepted. Follows the limits of <xref target="sec-fetch"/> on
+          the requests it makes.
+        </dd>
+        <dt>Full</dt>
+        <dd>
+          Signed, plus supports all query parameters for GET /v1/entries
+          (tag, capability, conformance_level, publisher_url, agent_id,
+          definition_digest, signed, include_yanked, page, per_page) and
+          returns correct pagination metadata (total, page, per_page) in
+          a stable order.
+        </dd>
+      </dl>
+      <t>
+        A registry's claim names the version it was made for, in
+        sc_version of its registry description. A claim made for version
+        0.1.0 remains true of version 0.1.0.
+      </t>
+      <t>
+        A reference registry that implements the Full level, and a test
+        suite that exercises every endpoint and status code of this
+        document against it, are available with the specification <xref
+        target="AREG-REPO"/>.
+      </t>
+    </section>
+
+    <!-- ============================================================ -->
+    <section anchor="security" numbered="true" toc="default">
+      <name>Security Considerations</name>
+      <section anchor="sec-unsigned" numbered="true" toc="default">
+        <name>Unsigned Entries</name>
+        <t>
+          A registry entry without a signature provides no cryptographic
+          assurance of who wrote the definition. With a
+          definition_digest it still shows that the document is the one
+          that was registered; without one it shows nothing. Consumers
+          operating in high-trust environments <bcp14>MUST</bcp14>
+          require a signature and verify it before deploying or
+          executing an agent.
+        </t>
+      </section>
+      <section anchor="sec-impersonation" numbered="true" toc="default">
+        <name>Publisher Impersonation and Agent Takeover</name>
+        <t>
+          AREG does not define a mechanism for verifying the identity of
+          a publisher beyond what the registry's own authentication
+          provides. A compromised publisher account can publish
+          malicious entries, including a higher version of an agent that
+          consumers resolve by agent_id. The ownership rule of <xref
+          target="api-publish"/> stops other accounts from doing so; it
+          does not stop the owner's account when it is compromised.
+          Registries <bcp14>SHOULD</bcp14> implement rate limiting,
+          review workflows, and abuse reporting, and consumers that
+          deploy automatically <bcp14>SHOULD</bcp14> resolve a specific
+          version and digest instead of the latest version.
+        </t>
+      </section>
+      <section anchor="sec-mutation" numbered="true" toc="default">
+        <name>URL Redirection and Definition Mutation</name>
+        <t>
+          Because entries point to adef_url rather than embedding the
+          definition, a publisher who controls the server at that URL
+          can silently substitute a different document after the entry
+          is published. definition_digest detects this without any key,
+          and a signature detects it as well. An entry with neither
+          gives no protection, and registries that accept such entries
+          <bcp14>SHOULD</bcp14> document this risk prominently.
+        </t>
+      </section>
+      <section anchor="sec-key-trust" numbered="true" toc="default">
+        <name>Trust in Keys</name>
+        <t>
+          A signature is worth as much as the verifier's reason to
+          believe the key is the publisher's (<xref
+          target="key-trust"/>). A key fetched from a URL named in the
+          entry shows only that the signer and the publisher's registry
+          account agree. A registry that checks the origin of
+          publisher.public_key_url raises the cost of an attack from
+          taking over an account to also taking over the publisher's web
+          origin.
+        </t>
+      </section>
+      <section anchor="sec-key-revocation" numbered="true" toc="default">
+        <name>Key Revocation</name>
+        <t>
+          AREG does not define a key revocation mechanism beyond the
+          publisher updating the JWK Set at public_key_url. A consumer
+          that caches public keys indefinitely is vulnerable to
+          continued reliance on a compromised key. Consumers
+          <bcp14>MUST</bcp14> fetch keys again at an appropriate
+          interval and <bcp14>MUST NOT</bcp14> trust a signature
+          verified against a key that the publisher has subsequently
+          removed from its JWK Set.
+        </t>
+      </section>
+      <section anchor="sec-algorithms" numbered="true" toc="default">
+        <name>Algorithm Confusion</name>
+        <t>
+          A verifier <bcp14>MUST</bcp14> take the algorithm from the
+          header only to select among the algorithms it supports,
+          <bcp14>MUST</bcp14> check that the key is of the type that
+          algorithm needs, and <bcp14>MUST NOT</bcp14> accept "none" or
+          an HMAC algorithm, which would let anyone who knows a public
+          key forge a signature.
+        </t>
+      </section>
+      <section anchor="sec-fetch" numbered="true" toc="default">
+        <name>Requests Made by the Registry</name>
+        <t>
+          A registry that checks a definition at publish time requests
+          URLs chosen by the publisher: adef_url and
+          publisher.public_key_url. Without limits this lets a publisher
+          make the registry reach hosts inside the registry's own
+          network. A registry that makes such requests
+          <bcp14>MUST</bcp14> accept only https URLs, <bcp14>MUST
+          NOT</bcp14> send them to loopback, private, link-local or
+          otherwise non-public addresses, <bcp14>MUST</bcp14> apply the
+          same test to every redirect, and <bcp14>MUST</bcp14> limit the
+          size of the response and the total time it waits for it. It
+          <bcp14>MUST NOT</bcp14> send its own credentials with these
+          requests.
+        </t>
+        <t>
+          The name that is checked must be the name that is connected
+          to. A registry <bcp14>SHOULD</bcp14> refuse host names that
+          are not plain ASCII letters, digits, dots and hyphens, with no
+          percent-encoding and no user information, because URL
+          libraries do not agree on how to decode them. IPv6 addresses
+          can carry an IPv4 address (NAT64, IPv4-compatible addresses,
+          6to4, Teredo); a registry <bcp14>MUST</bcp14> treat those by
+          the IPv4 address they carry, or refuse them. A registry
+          <bcp14>SHOULD NOT</bcp14> hold a lock that other requests need
+          while it waits for such a request.
+        </t>
+      </section>
+      <section anchor="sec-squatting" numbered="true" toc="default">
+        <name>Squatting a Publisher URL</name>
+        <t>
+          The ownership rule protects an agent_id and, where the
+          registry applies it, a publisher.url from other accounts once
+          they are published. Whoever publishes first wins: an account
+          can register a publisher URL that is not its own before its
+          owner arrives. A registry <bcp14>SHOULD</bcp14> offer a way to
+          settle such a claim, for example by asking the claimant to
+          serve a token from the publisher's origin.
+        </t>
+      </section>
+      <section anchor="sec-track-record" numbered="true" toc="default">
+        <name>Track Record Claims</name>
+        <t>
+          outcome_summaries are pointers supplied by the publisher. A
+          registry does not verify them. A summary counts the outcome
+          records its issuer chose to count. A consumer
+          <bcp14>SHOULD</bcp14> check the digest, the issuer and the
+          signature of a summary before giving it weight.
+        </t>
+      </section>
+      <section anchor="sec-yanked" numbered="true" toc="default">
+        <name>Yanked Entry Misuse</name>
+        <t>
+          A consumer that caches registry entries locally
+          <bcp14>MUST</bcp14> periodically re-check the live entry to
+          detect yanking. Consumers <bcp14>SHOULD</bcp14> treat a 410
+          response from GET /v1/resolve/{agent_id}/{version} as an
+          immediate signal to halt any pending deployment of that
+          version.
+        </t>
+      </section>
+      <section anchor="sec-transport" numbered="true" toc="default">
+        <name>Transport Security</name>
+        <t>
+          All registry endpoints <bcp14>MUST</bcp14> be served over
+          HTTPS. Registries <bcp14>MUST NOT</bcp14> serve entries over
+          plain HTTP. Consumers <bcp14>MUST NOT</bcp14> fetch adef_url
+          or publisher.public_key_url over plain HTTP when performing
+          verification.
+        </t>
+      </section>
+    </section>
+
+    <!-- ============================================================ -->
+    <section anchor="iana" numbered="true" toc="default">
+      <name>IANA Considerations</name>
+      <t>
+        The REST API uses the media type application/areg+json.
+        Registration in the standards tree needs the approval of the
+        IESG or of a recognised standards organisation (Section 3.1 of
+        <xref target="RFC6838"/>). Until that is given the type is in
+        use by this specification without being registered. The
+        registration that is asked for is:
+      </t>
+      <dl newline="true" spacing="normal">
+        <dt>Type name</dt>
+        <dd>application</dd>
+        <dt>Subtype name</dt>
+        <dd>areg+json</dd>
+        <dt>Required parameters</dt>
+        <dd>None</dd>
+        <dt>Optional parameters</dt>
+        <dd>None</dd>
+        <dt>Encoding considerations</dt>
+        <dd>Binary (UTF-8 encoded JSON)</dd>
+        <dt>Security considerations</dt>
+        <dd>
+          See <xref target="security"/> of this document.
+        </dd>
+        <dt>Interoperability considerations</dt>
+        <dd>
+          Instances MUST validate against the AREG registry entry
+          schema version 0.1.0 or later.
+        </dd>
+        <dt>Published specification</dt>
+        <dd>This document.</dd>
+        <dt>Applications that use this media type</dt>
+        <dd>AREG registry clients and servers.</dd>
+        <dt>Additional information</dt>
+        <dd>
+          File extension: .areg.json.  Magic number: none.
+        </dd>
+        <dt>Intended usage</dt>
+        <dd>COMMON</dd>
+        <dt>Restrictions on usage</dt>
+        <dd>None</dd>
+        <dt>Author</dt>
+        <dd>Bob van Bussel, bob@observalytics.com</dd>
+        <dt>Change controller</dt>
+        <dd>Schema Commons (schemacommons.org)</dd>
+      </dl>
+    </section>
+
+  </middle>
+
+  <back>
+
+    <references>
+      <name>References</name>
+
+      <references>
+        <name>Normative References</name>
+
+        <reference anchor="RFC2119"
+                   target="https://www.rfc-editor.org/rfc/rfc2119">
+          <front>
+            <title>Key words for use in RFCs to Indicate Requirement
+            Levels</title>
+            <author initials="S." surname="Bradner" fullname="S. Bradner">
+              <organization/>
+            </author>
+            <date year="1997" month="March"/>
+          </front>
+          <seriesInfo name="BCP" value="14"/>
+          <seriesInfo name="RFC" value="2119"/>
+          <seriesInfo name="DOI" value="10.17487/RFC2119"/>
+        </reference>
+
+        <reference anchor="RFC8174"
+                   target="https://www.rfc-editor.org/rfc/rfc8174">
+          <front>
+            <title>Ambiguity of Uppercase vs Lowercase in RFC 2119
+            Key Words</title>
+            <author initials="B." surname="Leiba" fullname="B. Leiba">
+              <organization/>
+            </author>
+            <date year="2017" month="May"/>
+          </front>
+          <seriesInfo name="BCP" value="14"/>
+          <seriesInfo name="RFC" value="8174"/>
+          <seriesInfo name="DOI" value="10.17487/RFC8174"/>
+        </reference>
+
+        <reference anchor="RFC7515"
+                   target="https://www.rfc-editor.org/rfc/rfc7515">
+          <front>
+            <title>JSON Web Signature (JWS)</title>
+            <author initials="M." surname="Jones" fullname="M. Jones">
+              <organization/>
+            </author>
+            <author initials="J." surname="Bradley" fullname="J. Bradley">
+              <organization/>
+            </author>
+            <author initials="N." surname="Sakimura"
+                    fullname="N. Sakimura">
+              <organization/>
+            </author>
+            <date year="2015" month="May"/>
+          </front>
+          <seriesInfo name="RFC" value="7515"/>
+          <seriesInfo name="DOI" value="10.17487/RFC7515"/>
+        </reference>
+
+        <reference anchor="RFC7517"
+                   target="https://www.rfc-editor.org/rfc/rfc7517">
+          <front>
+            <title>JSON Web Key (JWK)</title>
+            <author initials="M." surname="Jones" fullname="M. Jones">
+              <organization/>
+            </author>
+            <date year="2015" month="May"/>
+          </front>
+          <seriesInfo name="RFC" value="7517"/>
+          <seriesInfo name="DOI" value="10.17487/RFC7517"/>
+        </reference>
+
+        <reference anchor="RFC7518"
+                   target="https://www.rfc-editor.org/rfc/rfc7518">
+          <front>
+            <title>JSON Web Algorithms (JWA)</title>
+            <author initials="M." surname="Jones" fullname="M. Jones">
+              <organization/>
+            </author>
+            <date year="2015" month="May"/>
+          </front>
+          <seriesInfo name="RFC" value="7518"/>
+          <seriesInfo name="DOI" value="10.17487/RFC7518"/>
+        </reference>
+
+        <reference anchor="RFC8037"
+                   target="https://www.rfc-editor.org/info/rfc8037">
+          <front>
+            <title>CFRG Elliptic Curve Diffie-Hellman (ECDH) and Signatures in JSON Object Signing and Encryption (JOSE)</title>
+            <author initials="I." surname="Liusvaara" fullname="I. Liusvaara"/>
+            <date year="2017" month="January"/>
+          </front>
+          <seriesInfo name="RFC" value="8037"/>
+          <seriesInfo name="DOI" value="10.17487/RFC8037"/>
+        </reference>
+
+        <reference anchor="RFC7493"
+                   target="https://www.rfc-editor.org/info/rfc7493">
+          <front>
+            <title>The I-JSON Message Format</title>
+            <author initials="T." surname="Bray" fullname="T. Bray" role="editor"/>
+            <date year="2015" month="March"/>
+          </front>
+          <seriesInfo name="RFC" value="7493"/>
+          <seriesInfo name="DOI" value="10.17487/RFC7493"/>
+        </reference>
+
+        <reference anchor="RFC8032"
+                   target="https://www.rfc-editor.org/info/rfc8032">
+          <front>
+            <title>Edwards-Curve Digital Signature Algorithm (EdDSA)</title>
+            <author initials="S." surname="Josefsson" fullname="S. Josefsson"/>
+            <author initials="I." surname="Liusvaara" fullname="I. Liusvaara"/>
+            <date year="2017" month="January"/>
+          </front>
+          <seriesInfo name="RFC" value="8032"/>
+          <seriesInfo name="DOI" value="10.17487/RFC8032"/>
+        </reference>
+
+        <reference anchor="RFC8259"
+                   target="https://www.rfc-editor.org/rfc/rfc8259">
+          <front>
+            <title>The JavaScript Object Notation (JSON) Data
+            Interchange Format</title>
+            <author initials="T." surname="Bray" fullname="T. Bray">
+              <organization/>
+            </author>
+            <date year="2017" month="December"/>
+          </front>
+          <seriesInfo name="STD" value="90"/>
+          <seriesInfo name="RFC" value="8259"/>
+          <seriesInfo name="DOI" value="10.17487/RFC8259"/>
+        </reference>
+
+        <reference anchor="RFC8785"
+                   target="https://www.rfc-editor.org/rfc/rfc8785">
+          <front>
+            <title>JSON Canonicalization Scheme (JCS)</title>
+            <author initials="A." surname="Rundgren"
+                    fullname="A. Rundgren">
+              <organization/>
+            </author>
+            <author initials="B." surname="Jordan" fullname="B. Jordan">
+              <organization/>
+            </author>
+            <author initials="S." surname="Erdtman"
+                    fullname="S. Erdtman">
+              <organization/>
+            </author>
+            <date year="2020" month="June"/>
+          </front>
+          <seriesInfo name="RFC" value="8785"/>
+          <seriesInfo name="DOI" value="10.17487/RFC8785"/>
+        </reference>
+
+        <reference anchor="RFC9562"
+                   target="https://www.rfc-editor.org/rfc/rfc9562">
+          <front>
+            <title>Universally Unique IDentifiers (UUIDs)</title>
+            <author initials="K." surname="Davis" fullname="K. Davis">
+              <organization/>
+            </author>
+            <author initials="B." surname="Peabody"
+                    fullname="B. Peabody">
+              <organization/>
+            </author>
+            <author initials="P." surname="Leach" fullname="P. Leach">
+              <organization/>
+            </author>
+            <date year="2024" month="May"/>
+          </front>
+          <seriesInfo name="RFC" value="9562"/>
+          <seriesInfo name="DOI" value="10.17487/RFC9562"/>
+        </reference>
+
+        <reference anchor="JSON-SCHEMA"
+                   target="https://json-schema.org/draft/2020-12">
+          <front>
+            <title>JSON Schema: A Media Type for Describing JSON
+            Documents</title>
+            <author initials="A." surname="Wright" fullname="A. Wright">
+              <organization/>
+            </author>
+            <author initials="H." surname="Andrews"
+                    fullname="H. Andrews">
+              <organization/>
+            </author>
+            <date year="2022"/>
+          </front>
+        </reference>
+
+      </references>
+
+      <references>
+        <name>Informative References</name>
+
+        <reference anchor="SC-006"
+                   target="https://github.com/Observalytics-SL/adef/">
+          <front>
+            <title>Agent Definition and Exchange Format (ADEF)</title>
+            <author>
+              <organization>Schema Commons</organization>
+            </author>
+            <date year="2026"/>
+          </front>
+        </reference>
+
+        <reference anchor="SC-014"
+                   target="https://github.com/Observalytics-SL/acpm/">
+          <front>
+            <title>Agent Capability and Profile Model (ACPM)</title>
+            <author>
+              <organization>Schema Commons</organization>
+            </author>
+            <date year="2026"/>
+          </front>
+        </reference>
+
+        <reference anchor="AREG-REPO"
+                   target="https://github.com/Observalytics-SL/areg/">
+          <front>
+            <title>Agent Registry (AREG): specification, schemas and reference tooling</title>
+            <author>
+              <organization>Schema Commons</organization>
+            </author>
+            <date year="2026"/>
+          </front>
+        </reference>
+
+        <reference anchor="RFC6838"
+                   target="https://www.rfc-editor.org/info/rfc6838">
+          <front>
+            <title>Media Type Specifications and Registration Procedures</title>
+            <author initials="N." surname="Freed" fullname="N. Freed"/>
+            <author initials="J." surname="Klensin" fullname="J. Klensin"/>
+            <author initials="T." surname="Hansen" fullname="T. Hansen"/>
+            <date year="2013" month="January"/>
+          </front>
+          <seriesInfo name="BCP" value="13"/>
+          <seriesInfo name="RFC" value="6838"/>
+          <seriesInfo name="DOI" value="10.17487/RFC6838"/>
+        </reference>
+
+        <reference anchor="A2A"
+                   target="https://github.com/a2aproject/A2A">
+          <front>
+            <title>Agent2Agent Protocol</title>
+            <author>
+              <organization>Linux Foundation (Agent2Agent
+              Project)</organization>
+            </author>
+            <date year="2025"/>
+          </front>
+        </reference>
+
+        <reference anchor="MCP-SERVER-CARD"
+                   target="https://github.com/modelcontextprotocol/ext-server-card">
+          <front>
+            <title>SEP-2127: MCP Server Cards</title>
+            <author>
+              <organization>Model Context Protocol</organization>
+            </author>
+            <date year="2026"/>
+          </front>
+        </reference>
+
+        <reference anchor="MCP-REGISTRY"
+                   target="https://modelcontextprotocol.io/registry/about">
+          <front>
+            <title>The MCP Registry</title>
+            <author>
+              <organization>Model Context Protocol</organization>
+            </author>
+            <date year="2026"/>
+          </front>
+        </reference>
+
+      </references>
+    </references>
+
+    <section anchor="changes" numbered="false" toc="default">
+      <name>Changes Since draft-schemacommons-areg-00</name>
+      <ul spacing="normal">
+        <li>
+          SC-006 was renamed from AAIF to ADEF. The field adef_url
+          replaces aaif_url, which remains valid as a deprecated alias.
+          Every entry that is valid under version 0.1.0 remains valid.
+        </li>
+        <li>
+          Added definition_digest, which pins an entry to one document
+          without any key. AREG documents and the definitions a registry
+          digests must be I-JSON.
+        </li>
+        <li>
+          Added signatures: detached JWS values over the same bytes ADEF
+          signs, each naming its key, with EdDSA and ES256 as the
+          algorithms every verifier supports. Small-order Ed25519 keys
+          are refused. The single signature of version 0.1 is deprecated
+          and still verified.
+        </li>
+        <li>
+          Added outcome_summaries, extension keys, the registry
+          description and GET /v1/registry.
+        </li>
+        <li>
+          Added the filters agent_id, definition_digest and signed, and
+          a defined order for the list.
+        </li>
+        <li>
+          A registry now rejects a new version of an agent_id from any
+          account other than its owner, and rejects a second publication
+          of a yanked version. Version 0.1.0 left both open.
+        </li>
+        <li>
+          A registry at the Signed level fetches the definition and
+          checks the entry against it.
+        </li>
+        <li>
+          Security considerations: trust in keys, algorithm confusion,
+          requests made by the registry, squatting a publisher URL,
+          track record claims.
+        </li>
+        <li>
+          MCP Server Cards are no longer described as planned; the MCP
+          Registry is covered.
+        </li>
+        <li>
+          The IANA considerations state that the media type is not
+          registered and what registration requires.
+        </li>
+      </ul>
+    </section>
+
+  </back>
+</rfc>

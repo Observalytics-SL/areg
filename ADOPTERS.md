@@ -13,9 +13,9 @@ Listing is **self-service and free**. Add your entry via pull request. No approv
 Add a row to the table below and open a pull request. The only requirement is that you are genuinely using AREG in some capacity (production, staging, tools, or active evaluation).
 
 **Conformance levels** (see [SPECIFICATION.md](SPECIFICATION.md) §I):
-- `Discover` — GET endpoints; entry schema validation
-- `Publish` — Discover + POST/PATCH/DELETE; auth enforced
-- `Signed` — Publish + signature verification on POST
+- `Discover` — GET endpoints, including the registry description; entry schema validation
+- `Publish` — Discover + POST/PATCH/DELETE; auth enforced; one owner per agent
+- `Signed` — Publish + digest and signature verification on POST
 - `Full` — Signed + full query parameter support and pagination
 
 ---
@@ -33,7 +33,7 @@ Add a row to the table below and open a pull request. The only requirement is th
 Copy and fill in:
 
 ```
-| Acme Corp | Enterprise | Publish | 0.1.0 | Internal agent catalogue | 2026-07 | https://acme.example.com |
+| Acme Corp | Enterprise | Publish | 0.2.0 | Internal agent catalogue | 2026-07 | https://acme.example.com |
 ```
 
 **Type options:** `Enterprise`, `Startup`, `Open source`, `Research`, `Individual`
@@ -46,5 +46,5 @@ If you have built a tool that implements the AREG REST API (registry server, cli
 
 | Tool / Library | Language | AREG version | Description | Link |
 |----------------|----------|-------------|-------------|------|
-| `schema-commons/validate.py` | Python | 0.1.0 | Reference schema validator | [tools/validate.py](../tools/validate.py) |
+| `areg` (this repository) | Python | 0.2.0 | Reference tooling: schema validator, entry checker, digest and signature verification, and a reference registry at the Full level | [tools/areg/](tools/areg/) |
 | *(your tool here)* | | | | |

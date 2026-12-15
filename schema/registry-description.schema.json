@@ -1,0 +1,118 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemacommons.org/SC-013/registry-description.schema.json",
+  "title": "AREG Registry Description",
+  "description": "Schema Commons SC-013 — Agent Registry (AREG) v0.2.0. The document a registry serves at GET /v1/registry: who runs it, which conformance level it claims, and what it checks when an entry is published.",
+  "x-sc-version": "0.2.0",
+  "type": "object",
+  "required": [
+    "sc_standard",
+    "sc_version",
+    "name",
+    "base_url",
+    "conformance_level"
+  ],
+  "additionalProperties": false,
+  "patternProperties": {
+    "^x-": {}
+  },
+  "properties": {
+    "sc_standard": {
+      "type": "string",
+      "const": "SC-013"
+    },
+    "sc_version": {
+      "type": "string",
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "The AREG version the registry implements."
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Human-readable name of the registry."
+    },
+    "base_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "The base URL of the API, ending in /v1."
+    },
+    "operator": {
+      "type": "object",
+      "required": [
+        "name"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "url": {
+          "type": "string",
+          "format": "uri"
+        },
+        "contact": {
+          "type": "string",
+          "description": "Contact for abuse and security reports about the registry itself."
+        }
+      }
+    },
+    "conformance_level": {
+      "type": "string",
+      "enum": [
+        "Discover",
+        "Publish",
+        "Signed",
+        "Full"
+      ],
+      "description": "The highest level of SPECIFICATION §I the registry claims. Self-certified."
+    },
+    "signature_algorithms": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {
+        "type": "string"
+      },
+      "description": "JWS algorithms the registry verifies at publish time. A Signed registry lists at least EdDSA."
+    },
+    "policies": {
+      "type": "object",
+      "additionalProperties": false,
+      "patternProperties": {
+        "^x-": {}
+      },
+      "description": "What the registry does when an entry is published.",
+      "properties": {
+        "definition_fetched": {
+          "type": "boolean",
+          "description": "The registry fetches the definition and checks agent_id, agent.version, required capabilities and the digest."
+        },
+        "digest_required": {
+          "type": "boolean",
+          "description": "An entry without definition_digest is rejected."
+        },
+        "signatures_required": {
+          "type": "boolean",
+          "description": "An unsigned entry is rejected."
+        },
+        "key_origin_checked": {
+          "type": "boolean",
+          "description": "publisher.public_key_url must have the same origin as publisher.url."
+        }
+      }
+    },
+    "authentication_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Where the registry documents how publishers authenticate."
+    },
+    "terms_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Terms of use and the registry's policy on review and abuse reports."
+    },
+    "_comment": {
+      "type": "string"
+    }
+  }
+}

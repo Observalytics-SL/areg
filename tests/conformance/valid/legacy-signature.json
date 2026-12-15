@@ -1,0 +1,16 @@
+{
+  "_comment": "The single signature string of 0.1 is still accepted.",
+  "sc_standard": "SC-013",
+  "sc_version": "0.1.0",
+  "registry_id": "11111111-2222-4333-8444-555555555555",
+  "agent_id": "d4e5f6a7-0004-4000-8000-000000000004",
+  "agent_version": "2.1.0",
+  "published_at": "2026-12-14T00:00:00Z",
+  "publisher": {
+    "name": "Acme Agents",
+    "url": "https://agents.acme.example",
+    "public_key_url": "https://agents.acme.example/.well-known/jwks.json"
+  },
+  "aaif_url": "https://agents.acme.example/agents/ticket-triage/2.1.0/definition.json",
+  "signature": "eyJhbGciOiJFUzI1NiJ9..c2lnbmF0dXJl"
+}

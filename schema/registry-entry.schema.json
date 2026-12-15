@@ -2,10 +2,34 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://schemacommons.org/SC-013/registry-entry.schema.json",
   "title": "AREG Registry Entry",
-  "description": "Schema Commons SC-013 — Agent Registry (AREG) v0.1.0. A registry entry records that a specific version of an AAIF-format agent definition is available for discovery and resolution.",
+  "description": "Schema Commons SC-013 — Agent Registry (AREG) v0.2.0. A registry entry records that a specific version of an agent definition in ADEF (SC-006) is available for discovery and resolution, and pins which document that is.",
+  "x-sc-version": "0.2.0",
   "type": "object",
-  "required": ["sc_standard", "sc_version", "registry_id", "agent_id", "agent_version", "published_at", "publisher", "aaif_url"],
+  "required": [
+    "sc_standard",
+    "sc_version",
+    "registry_id",
+    "agent_id",
+    "agent_version",
+    "published_at",
+    "publisher"
+  ],
+  "anyOf": [
+    {
+      "required": [
+        "adef_url"
+      ]
+    },
+    {
+      "required": [
+        "aaif_url"
+      ]
+    }
+  ],
   "additionalProperties": false,
+  "patternProperties": {
+    "^x-": {}
+  },
   "properties": {
     "sc_standard": {
       "type": "string",
@@ -14,8 +38,8 @@
     },
     "sc_version": {
       "type": "string",
-      "pattern": "^\\d+\\.\\d+\\.\\d+$",
-      "description": "AREG schema version (SemVer). Current: 0.1.0."
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "AREG schema version (SemVer). Current: 0.2.0."
     },
     "registry_id": {
       "type": "string",
@@ -25,12 +49,12 @@
     "agent_id": {
       "type": "string",
       "format": "uuid",
-      "description": "The AAIF agent_id from the referenced agent definition. Must match the agent_id field in the AAIF document at aaif_url."
+      "description": "The agent_id of the referenced agent definition. Must match the agent_id field of the document at adef_url."
     },
     "agent_version": {
       "type": "string",
-      "pattern": "^\\d+\\.\\d+\\.\\d+$",
-      "description": "SemVer version of the agent definition. Must match the version field in the AAIF document."
+      "pattern": "^[0-9]+\\.[0-9]+\\.[0-9]+$",
+      "description": "SemVer version of the agent definition. Must match agent.version in the document at adef_url."
     },
     "published_at": {
       "type": "string",
@@ -40,53 +64,137 @@
     "updated_at": {
       "type": "string",
       "format": "date-time",
-      "description": "ISO 8601 UTC datetime of the most recent metadata update to this entry (not the agent version)."
+      "description": "ISO 8601 UTC datetime of the most recent metadata update or yank of this entry (not of the agent version)."
     },
     "publisher": {
       "type": "object",
       "description": "Identity of the party publishing this registry entry.",
-      "required": ["name", "url"],
+      "required": [
+        "name",
+        "url"
+      ],
       "additionalProperties": false,
       "properties": {
-        "name": { "type": "string", "description": "Human-readable publisher name." },
-        "url": { "type": "string", "format": "uri", "description": "Publisher's canonical URL." },
+        "name": {
+          "type": "string",
+          "description": "Human-readable publisher name."
+        },
+        "url": {
+          "type": "string",
+          "format": "uri",
+          "description": "Publisher's canonical URL."
+        },
         "public_key_url": {
           "type": "string",
           "format": "uri",
-          "description": "URL to the publisher's JWK Set or PEM public key, used to verify the signature field."
+          "description": "URL of the publisher's JWK Set (RFC 7517), holding the public keys for signatures[]. Required when the entry is signed. A PEM public key is accepted only for the deprecated signature field."
         },
-        "contact": { "type": "string", "description": "Contact email or URI for abuse/security reports." }
+        "contact": {
+          "type": "string",
+          "description": "Contact email or URI for abuse/security reports."
+        }
       }
+    },
+    "adef_url": {
+      "type": "string",
+      "format": "uri",
+      "description": "Resolvable URL of the ADEF (SC-006) agent definition. Must return a document with matching agent_id and agent.version. Required unless the deprecated aaif_url is given."
     },
     "aaif_url": {
       "type": "string",
       "format": "uri",
-      "description": "Resolvable URL where the full AAIF agent definition document can be fetched. Must return a valid AAIF document with matching agent_id and agent_version."
+      "deprecated": true,
+      "description": "Deprecated name of adef_url, from AREG 0.1 when SC-006 was called AAIF. Read as adef_url. If both are present they must be equal."
+    },
+    "definition_digest": {
+      "type": "string",
+      "pattern": "^sha256:[0-9a-f]{64}$",
+      "description": "SHA-256 over the RFC 8785 canonical JSON of the agent definition without its signature fields: the same value ADEF calls agent_definition_digest. Lets a consumer detect that the document at adef_url is not the one that was registered, with or without a signature."
+    },
+    "signatures": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "pattern": "^[A-Za-z0-9_-]+\\.\\.[A-Za-z0-9_-]+$"
+      },
+      "description": "Signatures over the RFC 8785 canonical JSON of the agent definition without its signature fields (SPECIFICATION §F). Each is a JSON Web Signature in compact form with a detached payload; its protected header names the algorithm (alg) and the key (kid). The same strings ADEF stores in provenance.signatures[]."
     },
     "signature": {
-      "type": ["string", "null"],
-      "description": "Base64url-encoded detached JWS signature over the canonical JSON of the AAIF document at aaif_url. Verifiable using the public key at publisher.public_key_url. Null for unsigned entries."
+      "type": [
+        "string",
+        "null"
+      ],
+      "deprecated": true,
+      "description": "Deprecated; use signatures[]. A single compact detached JWS over the canonical JSON of the whole document at the definition URL, as defined by AREG 0.1. Null for unsigned entries."
     },
     "tags": {
       "type": "array",
-      "items": { "type": "string" },
+      "items": {
+        "type": "string"
+      },
       "uniqueItems": true,
       "description": "Free-form topic tags for search and discovery. Lowercase, hyphenated preferred."
     },
     "conformance_level": {
       "type": "string",
-      "enum": ["Core", "Tooled", "Portable", "Multi-agent", "Observable", "Enterprise", "Stateful"],
-      "description": "Highest AAIF conformance level the agent claims, as declared in its AAIF document."
+      "enum": [
+        "Core",
+        "Tooled",
+        "Portable",
+        "Multi-agent",
+        "Observable",
+        "Enterprise",
+        "Stateful"
+      ],
+      "description": "Highest ADEF conformance level whose features the definition uses, as stated by the publisher. A registry does not check it."
     },
     "required_capabilities": {
       "type": "array",
-      "items": { "type": "string" },
-      "description": "Copy of required_capabilities[] from the AAIF agent definition. Allows filtering without fetching the full AAIF document."
+      "items": {
+        "type": "string"
+      },
+      "description": "Copy of agent.required_capabilities[] from the agent definition, so that a consumer can filter without fetching every definition. When present it must hold the same values as the definition."
     },
     "acpm_profile_url": {
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "format": "uri",
       "description": "Optional URL to an ACPM (SC-014) capability profile document that further describes what this agent offers. Null if no profile is published."
+    },
+    "outcome_summaries": {
+      "type": "array",
+      "description": "Published track record of this agent version: pointers to ADEF outcome summaries (SC-006 §AD). Mutable; a publisher adds a pointer when a new summary is issued.",
+      "items": {
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "additionalProperties": false,
+        "patternProperties": {
+          "^x-": {}
+        },
+        "properties": {
+          "url": {
+            "type": "string",
+            "format": "uri",
+            "description": "Where the outcome summary can be fetched."
+          },
+          "digest": {
+            "type": "string",
+            "pattern": "^sha256:[0-9a-f]{64}$",
+            "description": "SHA-256 over the canonical JSON of the summary without its signature fields, so that a changed summary is detected."
+          },
+          "contract_id": {
+            "type": "string",
+            "minLength": 1,
+            "description": "The outcome contract the summary counts, copied from the summary for filtering."
+          }
+        }
+      }
     },
     "yanked": {
       "type": "boolean",
@@ -94,17 +202,19 @@
       "description": "If true, this version has been retracted. The entry remains in the registry but MUST NOT be used for new deployments."
     },
     "yank_reason": {
-      "type": ["string", "null"],
+      "type": [
+        "string",
+        "null"
+      ],
       "description": "Human-readable reason for yanking. Null if not yanked."
     },
     "license": {
       "type": "string",
-      "description": "SPDX license identifier for the agent definition document itself."
+      "description": "SPDX license identifier for the agent definition document itself. Should equal provenance.license of the definition when that is set."
     },
     "_comment": {
       "type": "string",
-      "description": "Non-normative comment for documentation purposes. Stripped before validation."
+      "description": "Non-normative comment for documentation purposes."
     }
-  },
-  "$defs": {}
+  }
 }

@@ -1,24 +1,28 @@
 {
-  "_comment": "AREG registry entry for the Schema Commons AAIF reference example 'Invoice Chaser'. Demonstrates a published, signed, enterprise-conformant agent.",
+  "_comment": "Registry entry for the ADEF reference example 'Invoice Chaser', version 1.3.0. Unsigned, with the digest of the definition, an ACPM profile and one outcome summary. The URLs point at the v3.5.0 tag of the ADEF repository, so the documents cannot change under the entry.",
   "sc_standard": "SC-013",
-  "sc_version": "0.1.0",
-  "registry_id": "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
-  "agent_id": "550e8400-e29b-41d4-a716-446655440001",
-  "agent_version": "1.0.0",
-  "published_at": "2026-06-25T00:00:00Z",
+  "sc_version": "0.2.0",
+  "registry_id": "a1b2c3d4-e5f6-4890-abcd-ef1234567890",
+  "agent_id": "a1b2c3d4-0001-4000-8000-000000000001",
+  "agent_version": "1.3.0",
+  "published_at": "2026-12-14T00:00:00Z",
   "publisher": {
     "name": "Schema Commons",
     "url": "https://schemacommons.org",
-    "public_key_url": "https://schemacommons.org/.well-known/jwks.json",
     "contact": "bob@observalytics.com"
   },
-  "aaif_url": "https://raw.githubusercontent.com/Observalytics-SL/aaif/main/examples/invoice-chaser.json",
-  "signature": null,
-  "tags": ["finance", "invoicing", "accounts-receivable", "mcp", "enterprise"],
+  "adef_url": "https://raw.githubusercontent.com/Observalytics-SL/adef/v3.5.0/examples/invoice-chaser.json",
+  "definition_digest": "sha256:1f9887a29addbed63bde9438082aa277bda984b4ba56d5eca533d1d3734e8b5b",
+  "tags": ["finance", "invoicing", "accounts-receivable", "enterprise"],
   "conformance_level": "Enterprise",
-  "required_capabilities": ["tool.mcp", "memory.redis", "memory.postgres"],
-  "acpm_profile_url": "https://raw.githubusercontent.com/Observalytics-SL/acpm/main/examples/invoice-chaser-profile.json",
+  "acpm_profile_url": "https://raw.githubusercontent.com/Observalytics-SL/acpm/v1.1.0/examples/invoice-chaser-profile.json",
+  "outcome_summaries": [
+    {
+      "url": "https://raw.githubusercontent.com/Observalytics-SL/adef/v3.5.0/examples/outcome-summary.json",
+      "digest": "sha256:db4e229b182b4a41bef90cf512b54323315a161a830eb8bb5dddf3b267f1c697",
+      "contract_id": "reminders-accepted"
+    }
+  ],
   "yanked": false,
-  "yank_reason": null,
-  "license": "CC-BY-4.0"
+  "yank_reason": null
 }

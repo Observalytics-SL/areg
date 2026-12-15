@@ -1,0 +1,14 @@
+{
+  "_comment": "agent_id must be a UUID.",
+  "sc_standard": "SC-013",
+  "sc_version": "0.2.0",
+  "registry_id": "11111111-2222-4333-8444-555555555555",
+  "agent_id": "ticket-triage",
+  "agent_version": "2.1.0",
+  "published_at": "2026-12-14T00:00:00Z",
+  "publisher": {
+    "name": "Acme Agents",
+    "url": "https://agents.acme.example"
+  },
+  "adef_url": "https://agents.acme.example/agents/ticket-triage/2.1.0/definition.json"
+}

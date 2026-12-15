@@ -1,0 +1,10 @@
+{
+  "keys": [
+    {
+      "kty": "OKP",
+      "crv": "Ed25519",
+      "kid": "https://agents.acme.example/keys/2026-12",
+      "x": "ZCUmKa_WhFjOwX80AqyDDla5me1rKmJ9cvbQKFlyViI"
+    }
+  ]
+}

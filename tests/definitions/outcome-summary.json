@@ -1,0 +1,30 @@
+{
+  "x-sc-schema": "outcome-summary.schema.json",
+  "sc_standard": "SC-006",
+  "sc_version": "3.5.0",
+  "summary_id": "7c3e9f10-0001-4000-8000-000000000001",
+  "agent_id": "a1b2c3d4-0001-4000-8000-000000000001",
+  "agent_version": "1.3.0",
+  "contract_id": "reminders-accepted",
+  "expected_outcome": "For every overdue, undisputed invoice in scope that had no reminder in the past seven days, the customer's mail server accepted exactly one reminder.",
+  "period": {
+    "start": "2026-12-07T00:00:00Z",
+    "end": "2026-12-09T00:00:00Z"
+  },
+  "runs_total": 2,
+  "verdicts": {
+    "verified": 1,
+    "not_achieved": 1,
+    "unable_to_confirm": 0
+  },
+  "records_digest": "sha256:24ddb7bf773b60349e52b9dfdcdc839449645a5ebb7255b01e799da49a4f25b4",
+  "records_uri": "https://audit.rivera-consulting.example/outcomes/2026-12",
+  "issuer": {
+    "type": "verifier",
+    "id": "urn:example:rivera-consulting:delivery-audit"
+  },
+  "issued_at": "2026-12-10T08:00:00Z",
+  "signatures": [
+    "eyJhbGciOiJFZERTQSIsImtpZCI6Imh0dHBzOi8vcml2ZXJhLWNvbnN1bHRpbmcuZXhhbXBsZS9rZXlzLzIwMjYtMTIifQ..inTpqhlluULYKdW6v_zyZTAtTb3hPEzXbyi239FaEs1GPzjpNNfUP1occVnOCpZopJDNukmez9LTJPuv_1fICA"
+  ]
+}

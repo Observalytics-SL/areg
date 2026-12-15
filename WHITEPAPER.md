@@ -5,6 +5,8 @@ Observalytics SL · bob@observalytics.com
 Schema Commons Working Group
 June 2026
 
+> **This paper describes AREG 0.1.0, as published in June 2026, and is kept as written.** Two things have changed since. SC-006, which the paper calls AAIF, is now called ADEF (Agent Definition and Exchange Format), and the field `aaif_url` is now `adef_url`, with the old name kept as an alias. And AREG 0.2.0 closes several of the limitations the paper lists. [Section 10](#10-addendum-what-version-020-changes) says which.
+
 ---
 
 ## Abstract
@@ -250,6 +252,32 @@ AREG v0.1.0 is a Proposed Standard in Schema Commons, licensed CC BY 4.0. The re
 
 ---
 
+## 10. Addendum: what version 0.2.0 changes
+
+*Added December 2026. Sections 1 to 9 describe 0.1.0.*
+
+**The name of SC-006.** AAIF was renamed ADEF, the Agent Definition and Exchange Format, in its version 3.5. An entry now points at its definition with `adef_url`. `aaif_url` remains valid, and every 0.1.0 entry is a valid 0.2.0 entry.
+
+**Integrity no longer depends on a signature.** Section 2.3 describes silent tampering and offers the signature as the only answer; an unsigned entry had none. 0.2.0 adds `definition_digest`, a SHA-256 over the canonical form of the definition. Any consumer can compare it with the document it fetched, with no key at all. The signature keeps the role it is suited for: saying who vouches for the document.
+
+**One signature for the definition and the entry.** Section 4.3 has the publisher sign the whole document at the URL, with one signature and no key id. ADEF 3.5 defined its own signatures over the document *without* its signature fields, which would have meant signing every definition twice. 0.2.0 adopts ADEF's payload and format: `signatures[]`, each a detached JWS that names its key, with Ed25519 as the algorithm every verifier supports. A definition that is already signed needs nothing more for the registry, and several parties can sign the same definition. The single `signature` of 0.1.0 is deprecated and still verified.
+
+**A gap in the 0.1.0 design: who may publish a version.** 0.1.0 said that the requester must own an entry to change or yank it, and said nothing about who may publish a *new version* of an existing `agent_id`. Any authenticated account could publish version 9.9.9 of someone else's agent, and "resolve latest" would return it. Package registries tie a name to the account that first published it; 0.2.0 does the same for `agent_id`. It also closes a second gap: 0.1.0 allowed a yanked version to be published again, so that one `(agent_id, agent_version)` pair could come to name two different documents.
+
+**The registry as a network client.** A registry that checks a definition at publish time fetches a URL chosen by the publisher. 0.1.0 recommended that check without limiting it. 0.2.0 requires `https`, forbids requests to non-public addresses, and requires limits on redirects, size and time.
+
+**Track record.** ADEF 3.5 added outcome verification: records of whether the intended outcome of a run was independently confirmed, and summaries that count them. An entry can now point at those summaries in `outcome_summaries[]`, with a digest. A consumer choosing between two agents in a registry can see not only what each claims to do but how often it was confirmed to have done it, and by whom.
+
+**The registry describes itself.** `GET /v1/registry` returns who operates a registry, the conformance level it claims, and what it checks when an entry is published. Section 8.1 expects consumers to query several registries; this is what lets them tell a registry that verifies digests and signatures from one that stores what it is given.
+
+**A reference implementation exists.** Section 8.2 lists the absence of a reference server as the first limitation. The repository now holds a reference registry that implements the whole REST API at the Full level, a test suite that exercises every endpoint and status code, and conformance fixtures for entries. It is a starting point and a precise statement of expected behaviour, not a production service.
+
+**Related work has moved.** Section 6.3 describes MCP Server Cards as planned. They are now a final extension (SEP-2127) that describes an MCP server's identity and endpoints and deliberately leaves out its tools, and there is an MCP Registry of servers, in preview. Both locate MCP servers; AREG locates agent definitions. The advice in section 6.3 to describe MCP capabilities in an ACPM `tools[]` section is withdrawn.
+
+**What has not changed.** There is still no deployed public registry and no external adopter. The examples in 0.1.0, including the one in section 4.6, named an agent id and version that did not match the definition they point at; the examples in the repository have been corrected. Cursor pagination, federation between registries and key revocation remain open.
+
+---
+
 ## References
 
 [1] Bradner, S., "Key words for use in RFCs to Indicate Requirement Levels," BCP 14, RFC 2119, IETF, March 1997. https://www.rfc-editor.org/rfc/rfc2119
@@ -268,7 +296,7 @@ AREG v0.1.0 is a Proposed Standard in Schema Commons, licensed CC BY 4.0. The re
 
 [8] Wright, A., Andrews, H., Hutton, B., and G. Dennis, "JSON Schema: A Media Type for Describing JSON Documents," Internet-Draft draft-bhutton-json-schema-01, IETF, December 2020. https://json-schema.org/draft/2020-12
 
-[9] van Bussel, B., "Autonomous Agent Interchange Format (AAIF)," Schema Commons SC-006, Observalytics SL, June 2026. https://github.com/Observalytics-SL/aaif
+[9] van Bussel, B., "Autonomous Agent Interchange Format (AAIF)," Schema Commons SC-006, Observalytics SL, June 2026. Since version 3.5: "Agent Definition and Exchange Format (ADEF)". https://github.com/Observalytics-SL/adef
 
 [10] van Bussel, B., "Agent Capability and Profile Model (ACPM)," Schema Commons SC-014, Observalytics SL, June 2026. https://github.com/Observalytics-SL/acpm
 

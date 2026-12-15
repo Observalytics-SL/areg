@@ -1,0 +1,1512 @@
+
+
+
+
+Network Working Group                                      B. van Bussel
+Internet-Draft                                          Observalytics SL
+Intended status: Informational                          14 December 2026
+Expires: 17 June 2027
+
+
+                         Agent Registry (AREG)
+                      draft-schemacommons-areg-01
+
+Abstract
+
+   The Agent Registry (AREG) is an open, vendor-neutral specification
+   for publishing, discovering, and resolving artificial intelligence
+   (AI) agent definitions.  An AREG registry entry is a lightweight
+   metadata document that records where a specific version of an agent
+   definition can be fetched, who published it, which exact document it
+   is, and who vouches for it.  AREG also defines a REST API that
+   conforming registry servers implement to expose search, resolution,
+   and publication endpoints to consumers and publishers.
+
+   AREG is the discovery and registry layer of the Schema Commons agent
+   stack.  It registers agent definitions written in the Agent
+   Definition and Exchange Format (ADEF, SC-006), which earlier versions
+   of this document called AAIF, and can reference a profile in the
+   Agent Capability and Profile Model (ACPM, SC-014) for richer
+   capability, trust, cost, and service-level information.  This version
+   adds a digest that pins an entry to one document, signatures in the
+   format ADEF itself uses, pointers to an agent's published track
+   record, ownership of an agent identifier, and a description that a
+   registry gives of itself.
+
+Status of This Memo
+
+   This Internet-Draft is submitted in full conformance with the
+   provisions of BCP 78 and BCP 79.
+
+   Internet-Drafts are working documents of the Internet Engineering
+   Task Force (IETF).  Note that other groups may also distribute
+   working documents as Internet-Drafts.  The list of current Internet-
+   Drafts is at https://datatracker.ietf.org/drafts/current/.
+
+   Internet-Drafts are draft documents valid for a maximum of six months
+   and may be updated, replaced, or obsoleted by other documents at any
+   time.  It is inappropriate to use Internet-Drafts as reference
+   material or to cite them other than as "work in progress."
+
+   This Internet-Draft will expire on 17 June 2027.
+
+
+
+
+van Bussel                Expires 17 June 2027                  [Page 1]
+
+Internet-Draft                    AREG                     December 2026
+
+
+Copyright Notice
+
+   Copyright (c) 2026 IETF Trust and the persons identified as the
+   document authors.  All rights reserved.
+
+   This document is subject to BCP 78 and the IETF Trust's Legal
+   Provisions Relating to IETF Documents (https://trustee.ietf.org/
+   license-info) in effect on the date of publication of this document.
+   Please review these documents carefully, as they describe your rights
+   and restrictions with respect to this document.
+
+Table of Contents
+
+   1.  Introduction  . . . . . . . . . . . . . . . . . . . . . . . .   3
+     1.1.  Requirements Language . . . . . . . . . . . . . . . . . .   4
+     1.2.  Scope . . . . . . . . . . . . . . . . . . . . . . . . . .   4
+   2.  Terminology . . . . . . . . . . . . . . . . . . . . . . . . .   4
+   3.  Design Principles . . . . . . . . . . . . . . . . . . . . . .   5
+   4.  Registry Entry Format . . . . . . . . . . . . . . . . . . . .   6
+     4.1.  Object Model  . . . . . . . . . . . . . . . . . . . . . .   6
+     4.2.  Field Definitions . . . . . . . . . . . . . . . . . . . .   7
+       4.2.1.  Root Fields . . . . . . . . . . . . . . . . . . . . .   7
+       4.2.2.  The publisher Object  . . . . . . . . . . . . . . . .   8
+       4.2.3.  Resolution Fields . . . . . . . . . . . . . . . . . .   9
+       4.2.4.  Discovery Metadata  . . . . . . . . . . . . . . . . .   9
+       4.2.5.  Lifecycle Fields  . . . . . . . . . . . . . . . . . .  10
+     4.3.  Registry Description  . . . . . . . . . . . . . . . . . .  10
+   5.  REST API  . . . . . . . . . . . . . . . . . . . . . . . . . .  11
+     5.1.  Conventions . . . . . . . . . . . . . . . . . . . . . . .  11
+     5.2.  GET /v1/registry  . . . . . . . . . . . . . . . . . . . .  11
+     5.3.  GET /v1/entries . . . . . . . . . . . . . . . . . . . . .  12
+     5.4.  GET /v1/entries/{registry_id} . . . . . . . . . . . . . .  13
+     5.5.  GET /v1/resolve/{agent_id}  . . . . . . . . . . . . . . .  13
+     5.6.  GET /v1/resolve/{agent_id}/{version}  . . . . . . . . . .  13
+     5.7.  POST /v1/entries  . . . . . . . . . . . . . . . . . . . .  13
+     5.8.  PATCH /v1/entries/{registry_id} . . . . . . . . . . . . .  14
+     5.9.  DELETE /v1/entries/{registry_id}  . . . . . . . . . . . .  15
+   6.  Digest and Signing Model  . . . . . . . . . . . . . . . . . .  15
+     6.1.  The Signing Payload . . . . . . . . . . . . . . . . . . .  15
+     6.2.  The Definition Digest . . . . . . . . . . . . . . . . . .  15
+     6.3.  Signatures  . . . . . . . . . . . . . . . . . . . . . . .  16
+     6.4.  Verification  . . . . . . . . . . . . . . . . . . . . . .  16
+     6.5.  Which Keys to Trust . . . . . . . . . . . . . . . . . . .  17
+     6.6.  The Single Signature of Version 0.1 . . . . . . . . . . .  17
+     6.7.  Constraints . . . . . . . . . . . . . . . . . . . . . . .  18
+   7.  Versioning and Yanking  . . . . . . . . . . . . . . . . . . .  18
+     7.1.  Versioning  . . . . . . . . . . . . . . . . . . . . . . .  18
+     7.2.  Yanking . . . . . . . . . . . . . . . . . . . . . . . . .  18
+
+
+
+van Bussel                Expires 17 June 2027                  [Page 2]
+
+Internet-Draft                    AREG                     December 2026
+
+
+   8.  Relationship to Other Work  . . . . . . . . . . . . . . . . .  19
+   9.  Conformance . . . . . . . . . . . . . . . . . . . . . . . . .  20
+   10. Security Considerations . . . . . . . . . . . . . . . . . . .  20
+     10.1.  Unsigned Entries . . . . . . . . . . . . . . . . . . . .  21
+     10.2.  Publisher Impersonation and Agent Takeover . . . . . . .  21
+     10.3.  URL Redirection and Definition Mutation  . . . . . . . .  21
+     10.4.  Trust in Keys  . . . . . . . . . . . . . . . . . . . . .  21
+     10.5.  Key Revocation . . . . . . . . . . . . . . . . . . . . .  22
+     10.6.  Algorithm Confusion  . . . . . . . . . . . . . . . . . .  22
+     10.7.  Requests Made by the Registry  . . . . . . . . . . . . .  22
+     10.8.  Squatting a Publisher URL  . . . . . . . . . . . . . . .  22
+     10.9.  Track Record Claims  . . . . . . . . . . . . . . . . . .  23
+     10.10. Yanked Entry Misuse  . . . . . . . . . . . . . . . . . .  23
+     10.11. Transport Security . . . . . . . . . . . . . . . . . . .  23
+   11. IANA Considerations . . . . . . . . . . . . . . . . . . . . .  23
+   12. References  . . . . . . . . . . . . . . . . . . . . . . . . .  24
+     12.1.  Normative References . . . . . . . . . . . . . . . . . .  24
+     12.2.  Informative References . . . . . . . . . . . . . . . . .  25
+   Changes Since draft-schemacommons-areg-00 . . . . . . . . . . . .  26
+   Author's Address  . . . . . . . . . . . . . . . . . . . . . . . .  27
+
+1.  Introduction
+
+   A portable AI agent definition is only as useful as the
+   infrastructure that lets others find it.  Today, agents are shared by
+   hard-coded URLs, proprietary marketplace databases, or not at all.
+   There is no standard vocabulary for expressing that a specific
+   version of an agent has been published, who is responsible for it,
+   whether it has been retracted, or how to verify that the definition a
+   consumer fetches is the same one the publisher intended to
+   distribute.
+
+   This document specifies the Agent Registry (AREG): a registry entry
+   document format and a REST API for registry servers.  Together they
+   provide a common, interoperable foundation for agent discovery across
+   registries, orchestration platforms, and toolchains, without
+   requiring a central registry authority.
+
+   AREG is the third member of the Schema Commons agent stack.  The
+   Agent Definition and Exchange Format (ADEF) [SC-006], called the
+   Autonomous Agent Interchange Format (AAIF) until its version 3.5,
+   defines how to express a portable agent definition that any
+   conforming runtime can execute.  The Agent Capability and Profile
+   Model (ACPM) [SC-014] defines how to describe what an agent,
+   platform, tool, or model offers in terms of capabilities, trust,
+   cost, and service level.  AREG defines where to find a published
+   agent, how to establish that the document at a given URL is the one
+   that was registered, and who vouches for it.
+
+
+
+van Bussel                Expires 17 June 2027                  [Page 3]
+
+Internet-Draft                    AREG                     December 2026
+
+
+   This document describes version 0.2.0 of AREG.  Every registry entry
+   that is valid under version 0.1.0 remains valid.  Appendix "Changes
+   Since draft-schemacommons-areg-00" lists what changed.
+
+1.1.  Requirements Language
+
+   The key words "MUST", "MUST NOT", "REQUIRED", "SHALL", "SHALL NOT",
+   "SHOULD", "SHOULD NOT", "RECOMMENDED", "NOT RECOMMENDED", "MAY", and
+   "OPTIONAL" in this document are to be interpreted as described in BCP
+   14 [RFC2119] [RFC8174] when, and only when, they appear in all
+   capitals, as shown here.
+
+1.2.  Scope
+
+   AREG is in scope for: the registry entry document format; the REST
+   API that registry servers implement; the digest that pins an entry to
+   one document; the signing model used to verify who vouches for that
+   document; versioning semantics for entries; yanking (soft retraction)
+   semantics; and the description a registry gives of itself.
+
+   AREG is out of scope for: the content of the agent definition at the
+   entry's resolution URL (that is defined by ADEF [SC-006]);
+   capability, trust, cost, and service-level description of the agent
+   or registry server (that is defined by ACPM [SC-014]); transport
+   security configuration; and how a registry creates accounts, reviews
+   entries or bills for them.
+
+2.  Terminology
+
+   Definition  The agent definition a registry entry points at: a
+      document in ADEF [SC-006].
+
+   Registry entry  A JSON instance conforming to the AREG registry entry
+      schema.  Describes one published version of one agent.
+
+   Registry  A server that stores registry entries and exposes them via
+      the AREG REST API defined in Section 5.
+
+   Registry description  A JSON document a registry serves to say who
+      runs it, which conformance level it claims and what it checks
+      (Section 4.3).
+
+   Publisher  The party that submits a registry entry to a registry.
+
+   Account  The identity a registry authenticates a publisher as.  How
+      accounts are created is up to the registry.
+
+   Consumer  Software that queries a registry to discover, resolve, or
+
+
+
+van Bussel                Expires 17 June 2027                  [Page 4]
+
+Internet-Draft                    AREG                     December 2026
+
+
+      verify agents.
+
+   Agent ID  The stable UUID identifying one logical agent across all of
+      its published versions.  Carried in both the definition and the
+      registry entry.
+
+   Registry ID  A UUID assigned by the registry to uniquely identify one
+      specific (agent_id, agent_version) entry.  Stable for the lifetime
+      of that entry.
+
+   Yanked  An entry that has been retracted by its publisher.  The entry
+      remains in the registry with yanked set to true but MUST NOT be
+      used for new deployments.
+
+   Canonical JSON  The deterministic byte representation produced by
+      applying the JSON Canonicalization Scheme [RFC8785] to a JSON
+      value.
+
+   Definition digest  The string "sha256:" followed by the lower-case
+      hexadecimal SHA-256 of the canonical JSON of the definition
+      without its signature fields (Section 6.1).
+
+   Conformance level  One of the four cumulative levels in Section 9
+      that a registry implementation claims.
+
+3.  Design Principles
+
+   1.  Entry, not copy.  A registry entry is a pointer and metadata
+       record.  The authoritative agent definition lives at adef_url.
+       The registry does not re-host agent definitions.
+
+   2.  Immutable versions.  Once a (agent_id, agent_version) entry is
+       published, its adef_url, definition_digest, signatures and
+       published_at MUST NOT change, and the pair can never be published
+       a second time.  Corrections require a new version.  This makes
+       entries auditable and cacheable.
+
+   3.  Soft deletes only.  Yanking sets yanked to true but preserves the
+       entry.  Consumers can audit what was retracted and why; the
+       record of a version's existence is never erased.
+
+   4.  Integrity without keys, authorship with keys.  The digest lets
+       any consumer see that the document it fetched is the one that was
+       registered.  A signature adds who vouches for it.  Not every
+       publisher will sign; every publisher can state a digest.
+
+
+
+
+
+
+van Bussel                Expires 17 June 2027                  [Page 5]
+
+Internet-Draft                    AREG                     December 2026
+
+
+   5.  One signature for the definition and the entry.  An entry is
+       signed over the same bytes ADEF signs, so the signature a
+       definition already carries can be copied into the entry
+       unchanged.
+
+   6.  Public reads, gated writes.  Discovery is a public good.  All GET
+       endpoints MUST be accessible without authentication.  Mutating
+       endpoints MUST require authentication.
+
+   7.  One owner per agent.  The account that publishes the first
+       version of an agent_id is the only one that can publish later
+       versions of it in that registry.
+
+   8.  Decentralized by design.  AREG defines no central registry
+       authority.  Any party can operate a conforming registry.
+       Consumers may query multiple registries and merge results.
+
+4.  Registry Entry Format
+
+4.1.  Object Model
+
+   A registry entry is a JSON object.  Its normative definition is a
+   JSON Schema [JSON-SCHEMA] with the identifier
+   https://schemacommons.org/SC-013/registry-entry.schema.json,
+   published with the specification [AREG-REPO].  The following diagram
+   shows its structure (informative):
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+van Bussel                Expires 17 June 2027                  [Page 6]
+
+Internet-Draft                    AREG                     December 2026
+
+
+   RegistryEntry (root)
+     sc_standard        "SC-013" (required)
+     sc_version         semver (required)
+     registry_id        UUID, assigned by the registry
+     agent_id           UUID, from the definition (required)
+     agent_version      semver, from the definition (required)
+     published_at       date-time, set by the registry on POST
+     updated_at         date-time, set on PATCH and on yank
+     publisher
+       name             string (required)
+       url              URI (required)
+       public_key_url   URI of a JWK Set
+       contact          string, abuse and security contact
+     adef_url           URI (required; aaif_url is the old name)
+     definition_digest  "sha256:..." of the definition
+     signatures[]       compact detached JWS, one per signer
+     signature          deprecated single signature | null
+     tags[]             string[]
+     conformance_level  enum
+     required_capabilities[]  string[]
+     acpm_profile_url   URI | null
+     outcome_summaries[]
+       url              URI (required)
+       digest           "sha256:..." of the summary
+       contract_id      string
+     yanked             boolean (default false)
+     yank_reason        string | null
+     license            string (SPDX ID)
+     x-*                extension keys
+
+4.2.  Field Definitions
+
+4.2.1.  Root Fields
+
+   sc_standard  REQUIRED.  The literal string "SC-013".  Identifies this
+      document as an AREG registry entry.
+
+   sc_version  REQUIRED.  The AREG schema version in Semantic Versioning
+      format.  Current value: "0.2.0".
+
+   registry_id  REQUIRED.  A UUID [RFC9562] assigned by the registry at
+      publish time.  MUST NOT change after it is assigned.
+
+   agent_id  REQUIRED.  The agent_id of the definition at adef_url.
+      MUST match.
+
+   agent_version  REQUIRED.  The agent.version of the definition.  MUST
+
+
+
+
+van Bussel                Expires 17 June 2027                  [Page 7]
+
+Internet-Draft                    AREG                     December 2026
+
+
+      match.  MUST be MAJOR.MINOR.PATCH as Semantic Versioning 2.0.0
+      defines it: ASCII digits, no leading zeros.  A registry MAY reject
+      a part longer than 18 digits.
+
+   published_at  REQUIRED.  The time of first publication, as a date-
+      time in UTC.  Set by the registry; a value in a POST body is
+      ignored.
+
+   updated_at  OPTIONAL.  The time of the most recent metadata update or
+      yank.  Set by the registry.
+
+   Keys that begin with "x-" are accepted at the root of an entry and of
+   a registry description, in an item of outcome_summaries, and in the
+   policies of a registry description.  A consumer MUST ignore such a
+   key when it does not know it. "_comment", a string, is accepted at
+   the root of both documents and carries no meaning.  No other unknown
+   key is valid.
+
+   Every AREG document, and every definition a registry digests or
+   verifies, MUST be I-JSON [RFC7493]: UTF-8, no member name twice in
+   one object, no unpaired surrogates, and numbers that a double holds
+   exactly.  Other JSON has no canonical form [RFC8785], so two
+   implementations could compute different digests for it.  A registry
+   rejects such a request body with 400 and such a definition with 422.
+
+   The schemas write their patterns as JSON Schema defines them, with
+   ECMA-262 semantics.  Validators that use another regular-expression
+   dialect can accept values the patterns exclude, such as a version
+   followed by a newline.  An implementation MUST apply the patterns
+   with ECMA-262 semantics, or check those values again.
+
+4.2.2.  The publisher Object
+
+   publisher.name  REQUIRED.  Human-readable publisher name.
+
+   publisher.url  REQUIRED.  The publisher's canonical URL.
+
+   publisher.public_key_url  OPTIONAL.  The URL of the publisher's JWK
+      Set [RFC7517], holding the public keys for signatures.  REQUIRED
+      when the entry is signed.  SHOULD have the same origin as
+      publisher.url.  A PEM public key is accepted only for the
+      deprecated signature field.
+
+   publisher.contact  OPTIONAL.  Contact email address or URI for abuse
+      and security reports.
+
+
+
+
+
+
+van Bussel                Expires 17 June 2027                  [Page 8]
+
+Internet-Draft                    AREG                     December 2026
+
+
+4.2.3.  Resolution Fields
+
+   adef_url  REQUIRED unless aaif_url is given.  The resolvable URL of
+      the ADEF agent definition.  MUST return a document with matching
+      agent_id and agent.version.  SHOULD be a URL whose content does
+      not change, such as one that contains the version or a tag.
+
+   aaif_url  Deprecated name of adef_url, from version 0.1.  An entry
+      MUST carry adef_url, aaif_url, or both with the same value.  A
+      consumer reads adef_url and falls back to aaif_url.  Producers
+      SHOULD write adef_url, and MAY add aaif_url for consumers that
+      know only version 0.1.
+
+   definition_digest  OPTIONAL but RECOMMENDED.  The definition digest
+      (Section 6.2).
+
+   signatures  OPTIONAL.  An array of signatures over the definition,
+      each a JSON Web Signature in compact form with a detached payload
+      (Section 6.3).  Left out when there is none.
+
+   signature  Deprecated; use signatures.  The single signature of
+      version 0.1, over the canonical JSON of the whole document
+      (Section 6.6).  Null for unsigned entries.
+
+4.2.4.  Discovery Metadata
+
+   tags  OPTIONAL.  Free-form topic tags.  Lower-case, hyphenated values
+      are RECOMMENDED.
+
+   conformance_level  OPTIONAL.  The highest ADEF conformance level
+      whose features the definition uses, one of "Core", "Tooled",
+      "Portable", "Multi-agent", "Observable", "Enterprise" or
+      "Stateful", as stated by the publisher.  The definition does not
+      carry this value and a registry does not check it.
+
+   required_capabilities  OPTIONAL.  A copy of
+      agent.required_capabilities of the definition, so that a consumer
+      can filter without fetching every definition.  When present it
+      MUST hold the same values as the definition.
+
+   acpm_profile_url  OPTIONAL.  The URL of an ACPM profile [SC-014] that
+      describes what this agent offers.  Null or absent if none is
+      published.
+
+   outcome_summaries  OPTIONAL.  The published track record of this
+
+
+
+
+
+
+van Bussel                Expires 17 June 2027                  [Page 9]
+
+Internet-Draft                    AREG                     December 2026
+
+
+      version: an array of pointers to ADEF outcome summaries.  Each has
+      a url (REQUIRED), a digest of the summary computed like the
+      definition digest, and the contract_id the summary counts.  The
+      publisher adds a pointer when a new summary is issued.
+
+4.2.5.  Lifecycle Fields
+
+   yanked  OPTIONAL.  If true, this entry has been retracted.  Consumers
+      MUST NOT use yanked entries for new deployments.  Default: false.
+
+   yank_reason  Human-readable reason for yanking.  REQUIRED when yanked
+      is true; null or absent otherwise.
+
+   license  OPTIONAL.  The SPDX identifier of the licence of the
+      definition (not of the registry entry).  SHOULD equal
+      provenance.license of the definition when that is set.
+
+4.3.  Registry Description
+
+   A registry describes itself in a JSON document served at GET /v1/
+   registry.  A consumer that queries several registries uses it to
+   decide how much weight an entry from each one carries.
+
+   sc_standard  REQUIRED.  The literal string "SC-013".
+
+   sc_version  REQUIRED.  The AREG version the registry implements.
+
+   name  REQUIRED.  Human-readable name of the registry.
+
+   base_url  REQUIRED.  The base URL of the API, ending in "/v1".
+
+   operator  OPTIONAL.  An object with name (REQUIRED), url, and a
+      contact for reports about the registry itself.
+
+   conformance_level  REQUIRED.  The highest level of Section 9 the
+      registry claims: "Discover", "Publish", "Signed" or "Full".  Self-
+      certified.
+
+   signature_algorithms  OPTIONAL.  The JWS algorithms the registry
+      verifies when an entry is published.
+
+   policies.definition_fetched  OPTIONAL.  True if the registry fetches
+      the definition at publish time and checks it against the entry.
+
+   policies.digest_required  OPTIONAL.  True if an entry without
+      definition_digest is rejected.
+
+   policies.signatures_required  OPTIONAL.  True if an unsigned entry is
+
+
+
+van Bussel                Expires 17 June 2027                 [Page 10]
+
+Internet-Draft                    AREG                     December 2026
+
+
+      rejected.
+
+   policies.key_origin_checked  OPTIONAL.  True if
+      publisher.public_key_url must have the same origin as
+      publisher.url.
+
+   authentication_url  OPTIONAL.  Where the registry documents how
+      publishers authenticate.
+
+   terms_url  OPTIONAL.  Terms of use and the registry's policy on
+      review and abuse reports.
+
+5.  REST API
+
+5.1.  Conventions
+
+   A registry server MUST expose the endpoints below under a stable base
+   URL, which it MUST document.  All paths are relative to that base URL
+   and begin with "/v1".
+
+   All request and response bodies are JSON [RFC8259].  Requests that
+   include a body MUST send Content-Type: application/areg+json
+   (Section 11).  A registry MUST accept that type, MAY also accept
+   application/json, and answers any other with 415.  Responses carry
+   Content-Type: application/areg+json.
+
+   All error responses use the following form, to which a registry MAY
+   add members:
+
+   { "error": "short_code", "detail": "human-readable explanation" }
+
+   A registry MUST answer 404 to a path it does not serve and 405 to a
+   method that is not defined for a path.
+
+   All GET endpoints MUST be accessible without authentication.
+   Mutating endpoints (POST, PATCH, DELETE) MUST require authentication,
+   and a request without valid credentials is answered with 401.  The
+   authentication mechanism is registry-defined and out of scope of this
+   document.  A registry MUST document it, and SHOULD give the location
+   of that documentation in authentication_url of its registry
+   description.
+
+5.2.  GET /v1/registry
+
+   Returns the registry description (Section 4.3).  Response 200: the
+   registry description object.
+
+
+
+
+
+van Bussel                Expires 17 June 2027                 [Page 11]
+
+Internet-Draft                    AREG                     December 2026
+
+
+5.3.  GET /v1/entries
+
+   Returns a paginated list of registry entries.  Yanked entries are
+   excluded unless include_yanked=true is supplied.  Entries are ordered
+   by published_at, newest first, and by registry_id where that is
+   equal, so that pages do not overlap.
+
+   Query parameters:
+
+   tag (repeatable)  Include entries carrying any of the supplied tags
+      (OR logic).
+
+   capability (repeatable)  Include only entries whose
+      required_capabilities array contains all supplied values (AND
+      logic).
+
+   conformance_level  Exact match against the conformance_level field.
+
+   publisher_url  Exact match against publisher.url.
+
+   agent_id  Every version of one agent.
+
+   definition_digest  The entries that were registered for one exact
+      document.  Lets a consumer that holds a definition find out
+      whether it is a published agent, and whose.
+
+   signed  If true, only entries that carry a signature.  If false, only
+      entries that carry none.
+
+   include_yanked  If true, include yanked entries.  Default: false.
+
+   page  1-based page number.  Default: 1.
+
+   per_page  Results per page.  Default: 20.  Maximum: 100.
+
+   Response 200:
+
+   {
+     "entries": [ /* array of registry entry objects */ ],
+     "total": 42,
+     "page": 1,
+     "per_page": 20
+   }
+
+
+
+
+
+
+
+
+van Bussel                Expires 17 June 2027                 [Page 12]
+
+Internet-Draft                    AREG                     December 2026
+
+
+   Response 400: a value that cannot be used (per_page above 100, a page
+   below 1, a boolean that is neither true nor false), or a parameter
+   the registry does not support.  A registry MAY define further query
+   parameters, for example for full-text search.  It MUST answer 400 to
+   a parameter it does not support instead of ignoring it: an ignored
+   filter returns entries the consumer asked to leave out.
+
+5.4.  GET /v1/entries/{registry_id}
+
+   Returns a single registry entry by its registry_id.  Response 200:
+   the registry entry object.  Response 404: no entry has this
+   registry_id.
+
+5.5.  GET /v1/resolve/{agent_id}
+
+   Returns the latest non-yanked entry for the given agent_id, ordered
+   by agent_version in Semantic Versioning order, descending.  Response
+   200: the registry entry object.  Response 404: no non-yanked entry
+   exists for this agent_id.
+
+5.6.  GET /v1/resolve/{agent_id}/{version}
+
+   Returns the entry for a specific (agent_id, agent_version) pair.
+   Response 200: the registry entry object.  Response 404: no entry
+   exists for this pair.  Response 410: the entry exists but is yanked;
+   the body includes yank_reason.
+
+5.7.  POST /v1/entries
+
+   Publishes a new registry entry.  The publisher MUST supply all
+   required fields except registry_id, published_at, and updated_at.
+   The registry assigns those three and MUST NOT take their values from
+   the request.  The registry MUST validate the entry against the
+   registry entry schema before accepting it, and MUST reject an entry
+   that is submitted as yanked.
+
+   Ownership.  The account that publishes the first entry for an
+   agent_id owns that agent in the registry.  The registry MUST reject a
+   POST for that agent_id from any other account with 403.  Without this
+   rule anyone could publish a higher version of someone else's agent
+   and have GET /v1/resolve/{agent_id} return it.  A registry SHOULD tie
+   publisher.url to an account in the same way.
+
+   One entry per version.  The registry MUST reject a POST for a
+   (agent_id, agent_version) pair that already has an entry, yanked or
+   not, with 409.
+
+
+
+
+
+van Bussel                Expires 17 June 2027                 [Page 13]
+
+Internet-Draft                    AREG                     December 2026
+
+
+   Checks against the definition.  The registry SHOULD, and at the
+   Signed level MUST, fetch the definition at publish time and reject
+   the request with 422 when:
+
+   *  the document cannot be fetched or is not JSON;
+
+   *  its agent_id or agent.version differs from the entry;
+
+   *  the entry has a definition_digest and it is not the digest of the
+      document;
+
+   *  the entry has required_capabilities and it does not hold the same
+      values as agent.required_capabilities of the document;
+
+   *  the entry is signed and the signatures are not accepted
+      (Section 6.4).
+
+   A registry that fetched the definition MAY record its digest in
+   definition_digest when the publisher left it out.  A registry MAY
+   require a digest or a signature from every entry, and says so in its
+   registry description.  Section 10.7 sets limits on the requests a
+   registry makes to publisher-supplied URLs.
+
+   Response 201: an object with registry_id and published_at.  Response
+   400: schema validation failure.  Response 401: no valid credentials.
+   Response 403: the agent_id belongs to another account.  Response 409:
+   an entry for this pair already exists.  Response 422: the entry does
+   not match the definition, a signature is not accepted, or the
+   registry requires a digest or signature that is missing.
+
+5.8.  PATCH /v1/entries/{registry_id}
+
+   Updates mutable metadata on an existing, non-yanked entry.  The body
+   is a JSON object holding the fields to change; a field set to null is
+   removed.  The following fields MAY be updated: tags,
+   acpm_profile_url, outcome_summaries, and publisher.contact.  Every
+   other field is immutable, in particular agent_id, agent_version,
+   adef_url, aaif_url, definition_digest, signatures, signature,
+   publisher.name, publisher.url, publisher.public_key_url and
+   published_at.  The registry MUST reject a PATCH that attempts to
+   modify an immutable field with 422.  It sets updated_at and validates
+   the result against the schema.
+
+   Response 200: the updated registry entry object.  Response 400: the
+   result is not a valid entry.  Response 403: the requester does not
+   own this entry.  Response 404: entry not found.  Response 409: the
+   entry is yanked.  Response 422: attempt to modify an immutable field.
+
+
+
+
+van Bussel                Expires 17 June 2027                 [Page 14]
+
+Internet-Draft                    AREG                     December 2026
+
+
+5.9.  DELETE /v1/entries/{registry_id}
+
+   Marks an entry as yanked.  The entry is not removed; yanked is set to
+   true, yank_reason is recorded and updated_at is set.  The request
+   body is a JSON object with a yank_reason string, which is REQUIRED.
+
+   Response 200: the updated registry entry object.  Response 400: no
+   yank_reason.  Response 403: the requester does not own this entry.
+   Response 404: entry not found.  Response 409: the entry is already
+   yanked.
+
+6.  Digest and Signing Model
+
+   An entry points at a document it does not contain.  Two fields tie
+   the two together. definition_digest says which document was
+   registered. signatures says who vouches for it.  Both are OPTIONAL
+   and fully specified, and both are taken over the same bytes.
+
+6.1.  The Signing Payload
+
+   The signing payload of a definition is the canonical JSON [RFC8785]
+   of the document without its signature fields: "signature" and
+   "signatures" at the root and in "provenance".  If that leaves
+   "provenance" empty, "provenance" is left out as well.  This is the
+   payload ADEF [SC-006] defines for its own signatures, so the values
+   below are the same ones ADEF tooling computes.
+
+6.2.  The Definition Digest
+
+   definition_digest is the string "sha256:" followed by the lower-case
+   hexadecimal SHA-256 of the signing payload.  It is the value ADEF
+   calls agent_definition_digest.
+
+   *  Because signature fields are left out, a publisher can sign a
+      definition, or add a second signature, after it was registered
+      without changing the digest.
+
+   *  A consumer that fetches the document at adef_url SHOULD compute
+      the digest and compare it with the entry.  If they differ, the
+      document is not the one that was registered and MUST NOT be used
+      as that version.
+
+   *  The digest needs no key.  It shows that a document is unchanged
+      since registration.  It does not show who wrote it.
+
+
+
+
+
+
+
+van Bussel                Expires 17 June 2027                 [Page 15]
+
+Internet-Draft                    AREG                     December 2026
+
+
+6.3.  Signatures
+
+   Each value in signatures is a JSON Web Signature [RFC7515] in compact
+   serialization with a detached payload: the protected header, two
+   dots, and the signature, both parts base64url without padding.
+
+   *  The payload is the signing payload (Section 6.1).  It is not
+      transmitted; the verifier computes it from the document it
+      fetched.
+
+   *  The protected header MUST contain "alg" and "kid".  It MUST NOT
+      contain "crit" or "b64".
+
+   *  Implementations that verify MUST support "alg" "EdDSA" with
+      Ed25519 [RFC8037] and "ES256" [RFC7518], and SHOULD support
+      "RS256", with keys of at least 2048 bits.  Implementations that
+      sign SHOULD use "EdDSA".  An implementation MUST NOT accept "none"
+      or a symmetric algorithm.
+
+   *  A verifier MUST reject an Ed25519 public key of small order: one
+      of the eight points whose multiple by 8 is the neutral element, in
+      any encoding.  Under such a key a signature can be made without a
+      private key and verifies for every document, and [RFC8032] does
+      not require verifiers to refuse it.
+
+   *  The publisher publishes the public keys as a JWK Set [RFC7517] at
+      publisher.public_key_url, each key with a "kid".  The URL MUST
+      remain resolvable for as long as the entry is in use.
+
+   No signature covers another, so several parties can sign the same
+   definition and each signature stands alone.  A definition that
+   carries signatures in its own provenance.signatures can have them
+   copied into the entry unchanged.  The entry then records, immutably,
+   which signatures were presented at publication.
+
+6.4.  Verification
+
+   1.  Fetch the definition from adef_url (or aaif_url) and compute the
+       signing payload.
+
+   2.  If the entry has a definition_digest, compare it.  Stop if it
+       differs.
+
+   3.  Obtain the publisher's keys (Section 6.5).
+
+   4.  For each value in signatures, read "kid" from the protected
+       header, find that key, and verify the JWS over the protected
+       header, a dot, and the base64url encoding of the payload.
+
+
+
+van Bussel                Expires 17 June 2027                 [Page 16]
+
+Internet-Draft                    AREG                     December 2026
+
+
+   The signatures are accepted when at least one verifies and none
+   fails.  A signature whose key is not among the publisher's keys is
+   neither: it may be from a third party whose keys the verifier does
+   not have.  A signature that is malformed, or that names a key the
+   verifier has and does not verify under it, fails.
+
+   A registry at the Signed level applies this at publish time with the
+   keys at publisher.public_key_url, and rejects the entry with 422 when
+   the signatures are not accepted.  If verification fails, the
+   definition MUST be treated as untrusted regardless of other metadata
+   in the registry entry.
+
+6.5.  Which Keys to Trust
+
+   publisher.public_key_url is a statement by whoever held the
+   publisher's account at the registry.  A consumer decides whether that
+   is enough.
+
+   *  A consumer MUST NOT treat a key as the publisher's only because an
+      entry points at it.  It SHOULD accept the URL when it has the same
+      origin as a publisher.url it already associates with that
+      publisher, or use keys it obtained from the publisher out of band.
+
+   *  A registry at the Signed level SHOULD reject an entry whose
+      publisher.public_key_url does not have the same origin as
+      publisher.url, and states in policies.key_origin_checked whether
+      it does.  Origins are compared after scheme and host are put in
+      lower case and a default port is left out.  A registry that checks
+      the origin MUST NOT follow a redirect for the keys to another
+      origin.
+
+   *  A consumer MUST NOT cache keys indefinitely; it SHOULD fetch them
+      again at an interval appropriate to its security policy.
+
+6.6.  The Single Signature of Version 0.1
+
+   Version 0.1 defined one signature field: a compact detached JWS over
+   the canonical JSON of the whole document at the definition URL, with
+   ES256 recommended, no required "kid", and a key published as a JWK
+   Set or as a PEM file.  It is deprecated.  Implementations that verify
+   MUST still verify it as version 0.1 defined it: over the whole
+   document, with the algorithms of Section 6.3.  A key matches when it
+   has the "kid" the header names, or when the header or the key names
+   no "kid" and the key fits the algorithm.  A PEM key never has a
+   "kid".  Producers SHOULD write signatures.
+
+
+
+
+
+
+van Bussel                Expires 17 June 2027                 [Page 17]
+
+Internet-Draft                    AREG                     December 2026
+
+
+   The two payloads are the same bytes for a definition that carries no
+   signature fields of its own, which was the usual case under version
+   0.1.
+
+6.7.  Constraints
+
+   *  A registry MUST NOT modify adef_url, aaif_url, definition_digest,
+      signatures or signature after an entry is published.
+
+   *  A consumer that requires signed entries MUST reject entries that
+      carry no signature.
+
+   *  A signature shows that the holder of a key signed exactly these
+      bytes.  It does not show that the agent is safe to run.
+
+7.  Versioning and Yanking
+
+7.1.  Versioning
+
+   A registry entry identifies exactly one (agent_id, agent_version)
+   pair.  When an agent definition is updated, a new entry MUST be
+   published with the new agent_version value, by the account that owns
+   the agent (Section 5.7).  The new entry receives a new registry_id.
+   The previous entry remains in the registry unchanged.
+
+   The GET /v1/resolve/{agent_id} endpoint returns the latest non-yanked
+   entry, where "latest" is determined by Semantic Version ordering of
+   agent_version descending.
+
+7.2.  Yanking
+
+   Yanking retracts a specific (agent_id, agent_version) entry.  Yanking
+   is REQUIRED when a security vulnerability is found in the agent
+   definition, when the document at adef_url has been changed in a way
+   that invalidates the entry, for example so that it no longer has the
+   registered digest, or when the publisher otherwise withdraws the
+   version.
+
+   Yanking MUST NOT be reversed by setting yanked back to false, and a
+   yanked version MUST NOT be published again: the pair would then name
+   two different documents.  If a version was inadvertently yanked, the
+   publisher SHOULD publish the definition under a new agent_version
+   with a corrective note.
+
+   A registry MUST preserve yanked entries.  Consumers who hold a
+   reference to a specific registry_id MUST be able to retrieve it,
+   including its yank_reason, for audit purposes.
+
+
+
+
+van Bussel                Expires 17 June 2027                 [Page 18]
+
+Internet-Draft                    AREG                     December 2026
+
+
+   Consumers that cache registry entries locally MUST periodically re-
+   check the live entry to detect yanking.
+
+8.  Relationship to Other Work
+
+   ADEF [SC-006], called AAIF until its version 3.5, defines the content
+   of the agent definition that adef_url resolves to.  A registry entry
+   carries agent_id and required_capabilities from the definition to
+   enable search without fetching every definition.  AREG takes its
+   digest and its signature format from ADEF, so that one digest and one
+   signature serve the definition, its outcome records and its registry
+   entry.  The outcome_summaries of an entry point at ADEF outcome
+   summaries, which count how often the intended outcome of an agent's
+   runs was independently confirmed.
+
+   ACPM [SC-014] provides a richer capability profile that
+   acpm_profile_url optionally points to.  ACPM profiles give consumers
+   capability, trust, cost, and SLA information beyond the minimal
+   conformance_level and required_capabilities in the registry entry,
+   and list the same outcome summaries with the same digest.  Neither
+   AREG nor ACPM requires the other.
+
+   The A2A Protocol [A2A] defines Agent Cards that an agent server
+   exposes at a well-known URL to advertise its runtime capabilities.
+   Agent Cards are designed for runtime service discovery, while AREG
+   registry entries are designed for catalog discovery prior to
+   connection.  The two are complementary: an ACPM profile of a
+   registered agent can name its Agent Card among its identifiers.
+
+   MCP Server Cards [MCP-SERVER-CARD] are a static JSON document that
+   describes a Model Context Protocol server's identity, endpoints and
+   supported protocol versions.  They leave out tools, resources and
+   prompts on purpose, because those can differ per user.  The MCP
+   Registry [MCP-REGISTRY] is a catalogue of MCP servers; its
+   documentation describes it as a preview at the time of writing.  Both
+   describe and locate MCP servers: the tools an agent may use.  AREG
+   locates agent definitions: the portable description of the agent
+   itself.  An agent definition that uses MCP tools names those servers
+   in its own tools.  The two kinds of registry therefore sit side by
+   side, and nothing in AREG duplicates what the other holds.
+
+   The versioning and yanking semantics, and the rule that a name
+   belongs to the account that first published it, follow the practice
+   of software package registries.
+
+
+
+
+
+
+
+van Bussel                Expires 17 June 2027                 [Page 19]
+
+Internet-Draft                    AREG                     December 2026
+
+
+9.  Conformance
+
+   Conformance levels apply to software that implements an AREG registry
+   server.  Levels are cumulative: a server claiming Full satisfies
+   every requirement of Discover through Signed.  Conformance is self-
+   certified; there is no central certifying authority.  A registry
+   states its level in its registry description.
+
+   Discover  Implements GET /v1/registry, GET /v1/entries, GET /v1/
+      entries/{id}, GET /v1/resolve/{agent_id}, and GET /v1/
+      resolve/{agent_id}/{version}. Serves only entries that are valid
+      against the registry entry schema.  Returns the correct Content-
+      Type.  Reads aaif_url where an entry has no adef_url.  All
+      endpoints accessible without authentication.
+
+   Publish  Discover, plus POST /v1/entries, PATCH /v1/entries/{id}, and
+      DELETE /v1/entries/{id}. Enforces authentication on mutating
+      endpoints.  Assigns registry_id and published_at server-side.
+      Enforces one owner per agent_id and one entry per (agent_id,
+      agent_version).
+
+   Signed  Publish, plus fetches the definition on POST and applies
+      every check of Section 5.7 against it, including the digest.
+      Verifies signatures and the deprecated signature as Section 6
+      defines, with EdDSA and ES256 at least, and rejects entries whose
+      signatures are not accepted.  Follows the limits of Section 10.7
+      on the requests it makes.
+
+   Full  Signed, plus supports all query parameters for GET /v1/entries
+      (tag, capability, conformance_level, publisher_url, agent_id,
+      definition_digest, signed, include_yanked, page, per_page) and
+      returns correct pagination metadata (total, page, per_page) in a
+      stable order.
+
+   A registry's claim names the version it was made for, in sc_version
+   of its registry description.  A claim made for version 0.1.0 remains
+   true of version 0.1.0.
+
+   A reference registry that implements the Full level, and a test suite
+   that exercises every endpoint and status code of this document
+   against it, are available with the specification [AREG-REPO].
+
+10.  Security Considerations
+
+
+
+
+
+
+
+
+van Bussel                Expires 17 June 2027                 [Page 20]
+
+Internet-Draft                    AREG                     December 2026
+
+
+10.1.  Unsigned Entries
+
+   A registry entry without a signature provides no cryptographic
+   assurance of who wrote the definition.  With a definition_digest it
+   still shows that the document is the one that was registered; without
+   one it shows nothing.  Consumers operating in high-trust environments
+   MUST require a signature and verify it before deploying or executing
+   an agent.
+
+10.2.  Publisher Impersonation and Agent Takeover
+
+   AREG does not define a mechanism for verifying the identity of a
+   publisher beyond what the registry's own authentication provides.  A
+   compromised publisher account can publish malicious entries,
+   including a higher version of an agent that consumers resolve by
+   agent_id.  The ownership rule of Section 5.7 stops other accounts
+   from doing so; it does not stop the owner's account when it is
+   compromised.  Registries SHOULD implement rate limiting, review
+   workflows, and abuse reporting, and consumers that deploy
+   automatically SHOULD resolve a specific version and digest instead of
+   the latest version.
+
+10.3.  URL Redirection and Definition Mutation
+
+   Because entries point to adef_url rather than embedding the
+   definition, a publisher who controls the server at that URL can
+   silently substitute a different document after the entry is
+   published. definition_digest detects this without any key, and a
+   signature detects it as well.  An entry with neither gives no
+   protection, and registries that accept such entries SHOULD document
+   this risk prominently.
+
+10.4.  Trust in Keys
+
+   A signature is worth as much as the verifier's reason to believe the
+   key is the publisher's (Section 6.5).  A key fetched from a URL named
+   in the entry shows only that the signer and the publisher's registry
+   account agree.  A registry that checks the origin of
+   publisher.public_key_url raises the cost of an attack from taking
+   over an account to also taking over the publisher's web origin.
+
+
+
+
+
+
+
+
+
+
+
+van Bussel                Expires 17 June 2027                 [Page 21]
+
+Internet-Draft                    AREG                     December 2026
+
+
+10.5.  Key Revocation
+
+   AREG does not define a key revocation mechanism beyond the publisher
+   updating the JWK Set at public_key_url.  A consumer that caches
+   public keys indefinitely is vulnerable to continued reliance on a
+   compromised key.  Consumers MUST fetch keys again at an appropriate
+   interval and MUST NOT trust a signature verified against a key that
+   the publisher has subsequently removed from its JWK Set.
+
+10.6.  Algorithm Confusion
+
+   A verifier MUST take the algorithm from the header only to select
+   among the algorithms it supports, MUST check that the key is of the
+   type that algorithm needs, and MUST NOT accept "none" or an HMAC
+   algorithm, which would let anyone who knows a public key forge a
+   signature.
+
+10.7.  Requests Made by the Registry
+
+   A registry that checks a definition at publish time requests URLs
+   chosen by the publisher: adef_url and publisher.public_key_url.
+   Without limits this lets a publisher make the registry reach hosts
+   inside the registry's own network.  A registry that makes such
+   requests MUST accept only https URLs, MUST NOT send them to loopback,
+   private, link-local or otherwise non-public addresses, MUST apply the
+   same test to every redirect, and MUST limit the size of the response
+   and the total time it waits for it.  It MUST NOT send its own
+   credentials with these requests.
+
+   The name that is checked must be the name that is connected to.  A
+   registry SHOULD refuse host names that are not plain ASCII letters,
+   digits, dots and hyphens, with no percent-encoding and no user
+   information, because URL libraries do not agree on how to decode
+   them.  IPv6 addresses can carry an IPv4 address (NAT64,
+   IPv4-compatible addresses, 6to4, Teredo); a registry MUST treat those
+   by the IPv4 address they carry, or refuse them.  A registry SHOULD
+   NOT hold a lock that other requests need while it waits for such a
+   request.
+
+10.8.  Squatting a Publisher URL
+
+   The ownership rule protects an agent_id and, where the registry
+   applies it, a publisher.url from other accounts once they are
+   published.  Whoever publishes first wins: an account can register a
+   publisher URL that is not its own before its owner arrives.  A
+   registry SHOULD offer a way to settle such a claim, for example by
+   asking the claimant to serve a token from the publisher's origin.
+
+
+
+
+van Bussel                Expires 17 June 2027                 [Page 22]
+
+Internet-Draft                    AREG                     December 2026
+
+
+10.9.  Track Record Claims
+
+   outcome_summaries are pointers supplied by the publisher.  A registry
+   does not verify them.  A summary counts the outcome records its
+   issuer chose to count.  A consumer SHOULD check the digest, the
+   issuer and the signature of a summary before giving it weight.
+
+10.10.  Yanked Entry Misuse
+
+   A consumer that caches registry entries locally MUST periodically re-
+   check the live entry to detect yanking.  Consumers SHOULD treat a 410
+   response from GET /v1/resolve/{agent_id}/{version} as an immediate
+   signal to halt any pending deployment of that version.
+
+10.11.  Transport Security
+
+   All registry endpoints MUST be served over HTTPS.  Registries MUST
+   NOT serve entries over plain HTTP.  Consumers MUST NOT fetch adef_url
+   or publisher.public_key_url over plain HTTP when performing
+   verification.
+
+11.  IANA Considerations
+
+   The REST API uses the media type application/areg+json.  Registration
+   in the standards tree needs the approval of the IESG or of a
+   recognised standards organisation (Section 3.1 of [RFC6838]).  Until
+   that is given the type is in use by this specification without being
+   registered.  The registration that is asked for is:
+
+   Type name
+      application
+
+   Subtype name
+      areg+json
+
+   Required parameters
+      None
+
+   Optional parameters
+      None
+
+   Encoding considerations
+      Binary (UTF-8 encoded JSON)
+
+   Security considerations
+      See Section 10 of this document.
+
+
+
+
+
+van Bussel                Expires 17 June 2027                 [Page 23]
+
+Internet-Draft                    AREG                     December 2026
+
+
+   Interoperability considerations
+      Instances MUST validate against the AREG registry entry schema
+      version 0.1.0 or later.
+
+   Published specification
+      This document.
+
+   Applications that use this media type
+      AREG registry clients and servers.
+
+   Additional information
+      File extension: .areg.json.  Magic number: none.
+
+   Intended usage
+      COMMON
+
+   Restrictions on usage
+      None
+
+   Author
+      Bob van Bussel, bob@observalytics.com
+
+   Change controller
+      Schema Commons (schemacommons.org)
+
+12.  References
+
+12.1.  Normative References
+
+   [RFC2119]  Bradner, S., "Key words for use in RFCs to Indicate
+              Requirement Levels", BCP 14, RFC 2119,
+              DOI 10.17487/RFC2119, March 1997,
+              <https://www.rfc-editor.org/rfc/rfc2119>.
+
+   [RFC8174]  Leiba, B., "Ambiguity of Uppercase vs Lowercase in RFC
+              2119 Key Words", BCP 14, RFC 8174, DOI 10.17487/RFC8174,
+              May 2017, <https://www.rfc-editor.org/rfc/rfc8174>.
+
+   [RFC7515]  Jones, M., Bradley, J., and N. Sakimura, "JSON Web
+              Signature (JWS)", RFC 7515, DOI 10.17487/RFC7515, May
+              2015, <https://www.rfc-editor.org/rfc/rfc7515>.
+
+   [RFC7517]  Jones, M., "JSON Web Key (JWK)", RFC 7517,
+              DOI 10.17487/RFC7517, May 2015,
+              <https://www.rfc-editor.org/rfc/rfc7517>.
+
+
+
+
+
+
+van Bussel                Expires 17 June 2027                 [Page 24]
+
+Internet-Draft                    AREG                     December 2026
+
+
+   [RFC7518]  Jones, M., "JSON Web Algorithms (JWA)", RFC 7518,
+              DOI 10.17487/RFC7518, May 2015,
+              <https://www.rfc-editor.org/rfc/rfc7518>.
+
+   [RFC8037]  Liusvaara, I., "CFRG Elliptic Curve Diffie-Hellman (ECDH)
+              and Signatures in JSON Object Signing and Encryption
+              (JOSE)", RFC 8037, DOI 10.17487/RFC8037, January 2017,
+              <https://www.rfc-editor.org/info/rfc8037>.
+
+   [RFC7493]  Bray, T., Ed., "The I-JSON Message Format", RFC 7493,
+              DOI 10.17487/RFC7493, March 2015,
+              <https://www.rfc-editor.org/info/rfc7493>.
+
+   [RFC8032]  Josefsson, S. and I. Liusvaara, "Edwards-Curve Digital
+              Signature Algorithm (EdDSA)", RFC 8032,
+              DOI 10.17487/RFC8032, January 2017,
+              <https://www.rfc-editor.org/info/rfc8032>.
+
+   [RFC8259]  Bray, T., "The JavaScript Object Notation (JSON) Data
+              Interchange Format", STD 90, RFC 8259,
+              DOI 10.17487/RFC8259, December 2017,
+              <https://www.rfc-editor.org/rfc/rfc8259>.
+
+   [RFC8785]  Rundgren, A., Jordan, B., and S. Erdtman, "JSON
+              Canonicalization Scheme (JCS)", RFC 8785,
+              DOI 10.17487/RFC8785, June 2020,
+              <https://www.rfc-editor.org/rfc/rfc8785>.
+
+   [RFC9562]  Davis, K., Peabody, B., and P. Leach, "Universally Unique
+              IDentifiers (UUIDs)", RFC 9562, DOI 10.17487/RFC9562, May
+              2024, <https://www.rfc-editor.org/rfc/rfc9562>.
+
+   [JSON-SCHEMA]
+              Wright, A. and H. Andrews, "JSON Schema: A Media Type for
+              Describing JSON Documents", 2022,
+              <https://json-schema.org/draft/2020-12>.
+
+12.2.  Informative References
+
+   [SC-006]   Schema Commons, "Agent Definition and Exchange Format
+              (ADEF)", 2026,
+              <https://github.com/Observalytics-SL/adef/>.
+
+   [SC-014]   Schema Commons, "Agent Capability and Profile Model
+              (ACPM)", 2026,
+              <https://github.com/Observalytics-SL/acpm/>.
+
+
+
+
+
+van Bussel                Expires 17 June 2027                 [Page 25]
+
+Internet-Draft                    AREG                     December 2026
+
+
+   [AREG-REPO]
+              Schema Commons, "Agent Registry (AREG): specification,
+              schemas and reference tooling", 2026,
+              <https://github.com/Observalytics-SL/areg/>.
+
+   [RFC6838]  Freed, N., Klensin, J., and T. Hansen, "Media Type
+              Specifications and Registration Procedures", BCP 13,
+              RFC 6838, DOI 10.17487/RFC6838, January 2013,
+              <https://www.rfc-editor.org/info/rfc6838>.
+
+   [A2A]      Linux Foundation (Agent2Agent Project), "Agent2Agent
+              Protocol", 2025, <https://github.com/a2aproject/A2A>.
+
+   [MCP-SERVER-CARD]
+              Model Context Protocol, "SEP-2127: MCP Server Cards",
+              2026,
+              <https://github.com/modelcontextprotocol/ext-server-card>.
+
+   [MCP-REGISTRY]
+              Model Context Protocol, "The MCP Registry", 2026,
+              <https://modelcontextprotocol.io/registry/about>.
+
+Changes Since draft-schemacommons-areg-00
+
+   *  SC-006 was renamed from AAIF to ADEF.  The field adef_url replaces
+      aaif_url, which remains valid as a deprecated alias.  Every entry
+      that is valid under version 0.1.0 remains valid.
+
+   *  Added definition_digest, which pins an entry to one document
+      without any key.  AREG documents and the definitions a registry
+      digests must be I-JSON.
+
+   *  Added signatures: detached JWS values over the same bytes ADEF
+      signs, each naming its key, with EdDSA and ES256 as the algorithms
+      every verifier supports.  Small-order Ed25519 keys are refused.
+      The single signature of version 0.1 is deprecated and still
+      verified.
+
+   *  Added outcome_summaries, extension keys, the registry description
+      and GET /v1/registry.
+
+   *  Added the filters agent_id, definition_digest and signed, and a
+      defined order for the list.
+
+   *  A registry now rejects a new version of an agent_id from any
+      account other than its owner, and rejects a second publication of
+      a yanked version.  Version 0.1.0 left both open.
+
+
+
+
+van Bussel                Expires 17 June 2027                 [Page 26]
+
+Internet-Draft                    AREG                     December 2026
+
+
+   *  A registry at the Signed level fetches the definition and checks
+      the entry against it.
+
+   *  Security considerations: trust in keys, algorithm confusion,
+      requests made by the registry, squatting a publisher URL, track
+      record claims.
+
+   *  MCP Server Cards are no longer described as planned; the MCP
+      Registry is covered.
+
+   *  The IANA considerations state that the media type is not
+      registered and what registration requires.
+
+Author's Address
+
+   Bob van Bussel
+   Observalytics SL
+   Email: bob@observalytics.com
+   URI:   https://schemacommons.org
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+van Bussel                Expires 17 June 2027                 [Page 27]

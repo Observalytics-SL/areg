@@ -1,0 +1,22 @@
+{
+  "_comment": "What a registry serves at GET /v1/registry.",
+  "sc_standard": "SC-013",
+  "sc_version": "0.2.0",
+  "name": "Example Agent Registry",
+  "base_url": "https://registry.example.org/v1",
+  "operator": {
+    "name": "Example Registry Foundation",
+    "url": "https://registry.example.org",
+    "contact": "abuse@registry.example.org"
+  },
+  "conformance_level": "Full",
+  "signature_algorithms": ["EdDSA", "ES256", "RS256"],
+  "policies": {
+    "definition_fetched": true,
+    "digest_required": true,
+    "signatures_required": false,
+    "key_origin_checked": true
+  },
+  "authentication_url": "https://registry.example.org/docs/publishing",
+  "terms_url": "https://registry.example.org/terms"
+}
