@@ -4,8 +4,8 @@
 
 Network Working Group                                      B. van Bussel
 Internet-Draft                                          Observalytics SL
-Intended status: Informational                          14 December 2026
-Expires: 17 June 2027
+Intended status: Informational                          15 December 2026
+Expires: 18 June 2027
 
 
                          Agent Registry (AREG)
@@ -48,12 +48,12 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 17 June 2027.
+   This Internet-Draft will expire on 18 June 2027.
 
 
 
 
-van Bussel                Expires 17 June 2027                  [Page 1]
+van Bussel                Expires 18 June 2027                  [Page 1]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -109,7 +109,7 @@ Table of Contents
 
 
 
-van Bussel                Expires 17 June 2027                  [Page 2]
+van Bussel                Expires 18 June 2027                  [Page 2]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -165,7 +165,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                  [Page 3]
+van Bussel                Expires 18 June 2027                  [Page 3]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -221,7 +221,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                  [Page 4]
+van Bussel                Expires 18 June 2027                  [Page 4]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -277,7 +277,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                  [Page 5]
+van Bussel                Expires 18 June 2027                  [Page 5]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -333,7 +333,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                  [Page 6]
+van Bussel                Expires 18 June 2027                  [Page 6]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -389,7 +389,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                  [Page 7]
+van Bussel                Expires 18 June 2027                  [Page 7]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -445,7 +445,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                  [Page 8]
+van Bussel                Expires 18 June 2027                  [Page 8]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -501,7 +501,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                  [Page 9]
+van Bussel                Expires 18 June 2027                  [Page 9]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -557,7 +557,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                 [Page 10]
+van Bussel                Expires 18 June 2027                 [Page 10]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -613,7 +613,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                 [Page 11]
+van Bussel                Expires 18 June 2027                 [Page 11]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -669,7 +669,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                 [Page 12]
+van Bussel                Expires 18 June 2027                 [Page 12]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -725,7 +725,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                 [Page 13]
+van Bussel                Expires 18 June 2027                 [Page 13]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -781,7 +781,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                 [Page 14]
+van Bussel                Expires 18 June 2027                 [Page 14]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -837,7 +837,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                 [Page 15]
+van Bussel                Expires 18 June 2027                 [Page 15]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -893,7 +893,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                 [Page 16]
+van Bussel                Expires 18 June 2027                 [Page 16]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -949,7 +949,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                 [Page 17]
+van Bussel                Expires 18 June 2027                 [Page 17]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -1005,7 +1005,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                 [Page 18]
+van Bussel                Expires 18 June 2027                 [Page 18]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -1061,7 +1061,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                 [Page 19]
+van Bussel                Expires 18 June 2027                 [Page 19]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -1117,7 +1117,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                 [Page 20]
+van Bussel                Expires 18 June 2027                 [Page 20]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -1173,7 +1173,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                 [Page 21]
+van Bussel                Expires 18 June 2027                 [Page 21]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -1229,7 +1229,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                 [Page 22]
+van Bussel                Expires 18 June 2027                 [Page 22]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -1285,7 +1285,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                 [Page 23]
+van Bussel                Expires 18 June 2027                 [Page 23]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -1341,7 +1341,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                 [Page 24]
+van Bussel                Expires 18 June 2027                 [Page 24]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -1397,7 +1397,7 @@ Internet-Draft                    AREG                     December 2026
 
 
 
-van Bussel                Expires 17 June 2027                 [Page 25]
+van Bussel                Expires 18 June 2027                 [Page 25]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -1453,7 +1453,7 @@ Changes Since draft-schemacommons-areg-00
 
 
 
-van Bussel                Expires 17 June 2027                 [Page 26]
+van Bussel                Expires 18 June 2027                 [Page 26]
 
 Internet-Draft                    AREG                     December 2026
 
@@ -1509,4 +1509,4 @@ Author's Address
 
 
 
-van Bussel                Expires 17 June 2027                 [Page 27]
+van Bussel                Expires 18 June 2027                 [Page 27]
